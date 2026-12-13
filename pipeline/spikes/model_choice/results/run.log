@@ -11,3 +11,45 @@
 [poem] decision_ok=True args_ok=True first=[('The', 0.6562), ('Rain', 0.2712)]
 {"model": "Qwen/Qwen3-0.6B", "dtype": "fp32", "params_m": 596, "layers": 28, "heads": 16, "layer_types": ["full_attention"], "vocab": 151936, "context": 40960, "load_s": 9.1, "tok_per_s": 9.78, "decision_acc": 0.5, "args_acc": 0.4}
 === Qwen/Qwen3-1.7B
+[accra_umbrella] decision_ok=False args_ok=False first=[('I', 0.7888), ('<tool_call>', 0.209)]
+[london_jacket] decision_ok=False args_ok=False first=[('I', 0.9983), ('Let', 0.0015)]
+[kumasi_today] decision_ok=False args_ok=False first=[('I', 0.8423), ('<tool_call>', 0.1558)]
+[lagos_weekend] decision_ok=False args_ok=False first=[('I', 0.9998), (' I', 0.0002)]
+[tamale_umbrella] decision_ok=False args_ok=False first=[('I', 0.9991), (' I', 0.0007)]
+[accra_fahrenheit] decision_ok=True args_ok=True first=[('<tool_call>', 0.9764), ('I', 0.023)]
+[compare_two] decision_ok=False args_ok=False first=[('I', 1.0), (' I', 0.0)]
+[twi_rain] decision_ok=False args_ok=False first=[('I', 1.0), (' I', 0.0)]
+[capital] decision_ok=True args_ok=True first=[('The', 1.0), (' The', 0.0)]
+[poem] decision_ok=True args_ok=True first=[('Rain', 0.7364), ('In', 0.1418)]
+{"model": "Qwen/Qwen3-1.7B", "dtype": "fp32", "params_m": 1721, "layers": 28, "heads": 16, "layer_types": ["full_attention"], "vocab": 151936, "context": 40960, "load_s": 14.3, "tok_per_s": 4.01, "decision_acc": 0.3, "args_acc": 0.3}
+=== Qwen/Qwen3.5-0.8B
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+[transformers] `fused_recurrent_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+[accra_umbrella] decision_ok=True args_ok=False first=[('<tool_call>', 0.1916), ('Tomorrow', 0.1657)]
+[london_jacket] decision_ok=False args_ok=False first=[('Yes', 0.1979), ('I', 0.1556)]
+[kumasi_today] decision_ok=True args_ok=True first=[('<tool_call>', 0.4737), ('Today', 0.1235)]
+[lagos_weekend] decision_ok=False args_ok=False first=[('Yes', 0.2224), ('I', 0.1314)]
+[tamale_umbrella] decision_ok=False args_ok=False first=[('Sure', 0.1417), ('I', 0.1356)]
+[accra_fahrenheit] decision_ok=True args_ok=True first=[('<tool_call>', 0.6154), ('Tomorrow', 0.0969)]
+[compare_two] decision_ok=True args_ok=True first=[('<tool_call>', 0.6882), ('Tomorrow', 0.1014)]
+[twi_rain] decision_ok=False args_ok=False first=[('N', 0.1302), ('<think>', 0.0414)]
+[capital] decision_ok=True args_ok=True first=[('The', 0.7173), ('G', 0.1404)]
+[poem] decision_ok=True args_ok=True first=[('The', 0.2059), ('Rain', 0.2046)]
+{"model": "Qwen/Qwen3.5-0.8B", "dtype": "fp32", "params_m": 752, "layers": 24, "heads": 8, "layer_types": ["full_attention", "linear_attention"], "vocab": 248320, "context": 262144, "load_s": 9.7, "tok_per_s": 6.95, "decision_acc": 0.6, "args_acc": 0.5}
+=== Qwen/Qwen3.5-2B
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+[transformers] `fused_recurrent_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+[accra_umbrella] decision_ok=True args_ok=True first=[('<tool_call>', 0.9308), ('I', 0.0411)]
+[london_jacket] decision_ok=True args_ok=True first=[('<tool_call>', 0.8752), ('I', 0.0715)]
+[kumasi_today] decision_ok=True args_ok=True first=[('<tool_call>', 0.9144), ('I', 0.0247)]
+[lagos_weekend] decision_ok=True args_ok=False first=[('<tool_call>', 0.4493), ('I', 0.2487)]
+[tamale_umbrella] decision_ok=True args_ok=True first=[('<tool_call>', 0.9151), ('I', 0.0528)]
+[accra_fahrenheit] decision_ok=True args_ok=False first=[('<tool_call>', 0.7527), ('Tomorrow', 0.0834)]
+[compare_two] decision_ok=True args_ok=True first=[('<tool_call>', 0.6931), ('Tomorrow', 0.1276)]
+[twi_rain] decision_ok=False args_ok=False first=[('Hello', 0.1252), ('W', 0.0724)]
+[capital] decision_ok=True args_ok=True first=[('The', 0.5599), ('Ah', 0.1062)]
+[poem] decision_ok=True args_ok=True first=[('Rain', 0.3357), ('Soft', 0.1224)]
+{"model": "Qwen/Qwen3.5-2B", "dtype": "fp32", "params_m": 1882, "layers": 24, "heads": 8, "layer_types": ["full_attention", "linear_attention"], "vocab": 248320, "context": 262144, "load_s": 14.3, "tok_per_s": 3.75, "decision_acc": 0.9, "args_acc": 0.7}
+=== Qwen/Qwen3-4B
