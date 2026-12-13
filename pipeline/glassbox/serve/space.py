@@ -9,6 +9,7 @@ client) calls the same operations as on the HTTP shell: info, record, internals,
 from __future__ import annotations
 
 import json
+import traceback
 from dataclasses import asdict
 
 import spaces  # must be imported before torch initialises CUDA
@@ -22,10 +23,14 @@ ENGINE = Engine(device="cuda")  # placed on GPU at start-up, as ZeroGPU recommen
 
 
 def _guard(fn, *args):
+    """Run an engine call; turn failures into messages API callers can read (ZeroGPU hides raw errors)."""
     try:
         return fn(*args)
     except EngineError as e:
         raise gr.Error(str(e)) from e
+    except Exception as e:  # noqa: BLE001 - report, then fail the call
+        traceback.print_exc()
+        raise gr.Error(f"engine failure: {type(e).__name__}: {str(e)[:300]}") from e
 
 
 def info() -> str:
@@ -34,19 +39,19 @@ def info() -> str:
 
 @spaces.GPU(duration=120)
 def record(scenario_json: str, variant: str = "") -> str:
-    t = _guard(ENGINE.record, json.loads(scenario_json), variant or None)
-    return t.model_dump_json(by_alias=True, exclude_none=True)
+    return _guard(lambda: ENGINE.record(json.loads(scenario_json), variant or None)
+                  .model_dump_json(by_alias=True, exclude_none=True))
 
 
 @spaces.GPU(duration=90)
 def internals(trace_json: str, focus_csv: str = "") -> str:
     focus = [f.strip() for f in focus_csv.split(",") if f.strip()]
-    return _guard(ENGINE.internals, Trace.model_validate_json(trace_json), focus).model_dump_json(by_alias=True)
+    return _guard(lambda: ENGINE.internals(Trace.model_validate_json(trace_json), focus).model_dump_json(by_alias=True))
 
 
 @spaces.GPU(duration=60)
 def ablate(trace_json: str, call_id: str, step: int) -> str:
-    return _guard(ENGINE.ablate, Trace.model_validate_json(trace_json), call_id, int(step)).model_dump_json(by_alias=True)
+    return _guard(lambda: ENGINE.ablate(Trace.model_validate_json(trace_json), call_id, int(step)).model_dump_json(by_alias=True))
 
 
 with gr.Blocks(title="Glass Box engine") as demo:
