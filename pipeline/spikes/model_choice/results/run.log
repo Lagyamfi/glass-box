@@ -1,0 +1,13 @@
+=== Qwen/Qwen3-0.6B
+[accra_umbrella] decision_ok=False args_ok=False first=[('The', 0.5916), ('It', 0.0921)]
+[london_jacket] decision_ok=False args_ok=False first=[('Based', 0.318), ('If', 0.2715)]
+[kumasi_today] decision_ok=True args_ok=True first=[('<tool_call>', 0.999), ('<', 0.0004)]
+[lagos_weekend] decision_ok=False args_ok=False first=[('The', 0.4069), ('<tool_call>', 0.2745)]
+[tamale_umbrella] decision_ok=False args_ok=False first=[('Tomorrow', 0.6593), ('Based', 0.1746)]
+[accra_fahrenheit] decision_ok=True args_ok=False first=[('<tool_call>', 0.9916), ('<', 0.0037)]
+[compare_two] decision_ok=True args_ok=True first=[('<tool_call>', 0.9197), ('The', 0.0263)]
+[twi_rain] decision_ok=False args_ok=False first=[('Ns', 0.3441), ('I', 0.2999)]
+[capital] decision_ok=True args_ok=True first=[('The', 0.9351), ('G', 0.0541)]
+[poem] decision_ok=True args_ok=True first=[('The', 0.6562), ('Rain', 0.2712)]
+{"model": "Qwen/Qwen3-0.6B", "dtype": "fp32", "params_m": 596, "layers": 28, "heads": 16, "layer_types": ["full_attention"], "vocab": 151936, "context": 40960, "load_s": 9.1, "tok_per_s": 9.78, "decision_acc": 0.5, "args_acc": 0.4}
+=== Qwen/Qwen3-1.7B
