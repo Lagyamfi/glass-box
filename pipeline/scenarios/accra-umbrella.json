@@ -1,0 +1,41 @@
+{
+  "id": "accra-umbrella",
+  "title": "Will it rain in Accra tomorrow?",
+  "harness": {
+    "name": "Ama (demo chat app)",
+    "system_prompt": "You are Ama, a friendly assistant in a chat app. Today's date is Sunday 13 December 2026. Answer in two or three short sentences. If you need live information such as the weather, use a tool instead of guessing.",
+    "tools": [
+      {
+        "name": "get_weather_forecast",
+        "description": "Get the weather forecast for a city on a given date.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "city": {"type": "string", "description": "City name, e.g. Accra"},
+            "date": {"type": "string", "description": "Date in YYYY-MM-DD format"}
+          },
+          "required": ["city", "date"]
+        }
+      }
+    ]
+  },
+  "turns": [
+    "Will it rain in Accra tomorrow? Should I carry an umbrella?",
+    "What about Kumasi?"
+  ],
+  "mock_tools": {
+    "get_weather_forecast": {
+      "key": "city",
+      "results": {
+        "accra": {"city": "Accra", "date": "2026-12-14", "condition": "Hazy sunshine (Harmattan dust)", "chance_of_rain": "5%", "high_c": 32, "low_c": 24},
+        "kumasi": {"city": "Kumasi", "date": "2026-12-14", "condition": "Partly cloudy, afternoon showers possible", "chance_of_rain": "40%", "high_c": 31, "low_c": 21}
+      },
+      "default": {"error": "city not found"}
+    }
+  },
+  "samples": {"turn": 1, "after_tool": true, "temperatures": [0.3, 1.0, 1.8], "seeds": [1, 2, 3], "max_tokens": 45},
+  "notes": [
+    "The weather results are made up for this demo.",
+    "The hidden instructions were written for this demo; real apps use far longer ones."
+  ]
+}

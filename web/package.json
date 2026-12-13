@@ -1,0 +1,32 @@
+{
+  "name": "glassbox-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "types": "json2ts -i ../schema/trace.schema.json -o src/trace/schema.gen.ts --bannerComment \"/* Generated from schema/trace.schema.json by json-schema-to-typescript. Do not edit; run npm run types. */\" --additionalProperties false",
+    "sync-traces": "rm -rf public/traces && cp -r ../traces public/traces",
+    "predev": "npm run sync-traces",
+    "prebuild": "npm run sync-traces"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "json-schema-to-typescript": "^16.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

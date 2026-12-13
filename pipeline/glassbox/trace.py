@@ -1,0 +1,188 @@
+"""Glass Box trace format, v0.1.
+
+A trace records one conversation between a person, a harness (the app) and a model, at whatever
+depth the source allows. Everything the web app shows is derived from a trace.
+
+These Pydantic models are the source of truth. `python -m glassbox.schema` exports the JSON Schema
+in `schema/`, from which the web app's TypeScript types are generated.
+"""
+from __future__ import annotations
+
+from typing import Annotated, Any, Literal, Optional, Union
+
+from pydantic import BaseModel, ConfigDict, Field
+
+SCHEMA_VERSION = "glassbox-trace/0.1"
+
+Segment = Literal["system", "tools", "user", "assistant", "tool_call", "tool_result", "frame"]
+"""Which part of the document a token belongs to. `frame` is chat-template markup added by the harness."""
+
+
+def _type_is_required(schema: dict, _cls) -> None:
+    """Event `type` has a default in Python but must be required in the schema, so TypeScript can narrow on it."""
+    if "type" in schema.get("properties", {}):
+        req = schema.setdefault("required", [])
+        if "type" not in req:
+            req.insert(0, "type")
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(extra="forbid", json_schema_extra=_type_is_required)
+
+
+class Provenance(_Model):
+    kind: Literal["recorded", "live", "imported"]
+    source: str = Field(description="What produced the trace, e.g. 'glassbox-recorder 0.1' or 'claude-code transcript'.")
+    created: str = Field(description="ISO 8601 timestamp.")
+    notes: list[str] = Field(default_factory=list, description="Honesty notes shown to readers, e.g. which data is mocked.")
+
+
+class ModelInfo(_Model):
+    id: str = Field(description="Model identifier, e.g. 'Qwen/Qwen2.5-1.5B-Instruct'.")
+    revision: Optional[str] = None
+    parameters: Optional[int] = None
+    layers: Optional[int] = None
+    attention_heads: Optional[int] = None
+    layer_types: Optional[list[str]] = Field(default=None, description="Per-layer kind for hybrid models.")
+    vocab_size: Optional[int] = None
+    context_window: Optional[int] = None
+    open_weights: bool = False
+
+
+class ToolDef(_Model):
+    name: str
+    description: str
+    parameters: dict[str, Any] = Field(description="JSON Schema of the tool's arguments.")
+
+
+class Sampling(_Model):
+    strategy: Literal["greedy", "sample", "unknown"] = "unknown"
+    temperature: Optional[float] = None
+    top_p: Optional[float] = None
+    top_k: Optional[int] = None
+    repetition_penalty: Optional[float] = None
+    seed: Optional[int] = None
+
+
+class Harness(_Model):
+    name: str = Field(description="The app or harness, e.g. 'Ama (demo chat app)'.")
+    system_prompt: Optional[str] = None
+    tools: list[ToolDef] = Field(default_factory=list)
+    sampling: Sampling = Field(default_factory=Sampling)
+    chat_template: Optional[str] = Field(default=None, description="Name of the chat template, if known.")
+
+
+class Token(_Model):
+    id: Optional[int] = Field(default=None, description="Vocabulary id; absent when the tokenizer is not public.")
+    text: str
+    segment: Segment
+
+
+class Alternative(_Model):
+    text: str
+    id: Optional[int] = None
+    logprob: float
+
+
+class Step(_Model):
+    """One generated token and what else the model considered."""
+    token: Token
+    logprob: Optional[float] = None
+    top: list[Alternative] = Field(default_factory=list, description="Top candidates, most likely first; includes the chosen token if it ranked.")
+
+
+class ModelInput(_Model):
+    text: Optional[str] = Field(default=None, description="The exact rendered document, when known.")
+    tokens: Optional[list[Token]] = None
+    token_count: int
+    token_count_estimated: bool = False
+
+
+class Sample(_Model):
+    """An alternative completion of the same input, e.g. for showing randomness."""
+    temperature: float
+    seed: Optional[int] = None
+    max_tokens: Optional[int] = None
+    text: str
+    truncated: bool = False
+
+
+class ModelOutput(_Model):
+    text: str
+    steps: Optional[list[Step]] = None
+    stop_reason: Literal["end_turn", "tool_use", "max_tokens", "unknown"] = "unknown"
+
+
+class Timing(_Model):
+    started: Optional[str] = None
+    duration_ms: Optional[float] = None
+
+
+# ---- events -------------------------------------------------------------------------------------
+
+class UserMessage(_Model):
+    type: Literal["user_message"] = "user_message"
+    id: str
+    text: str
+
+
+class ModelCall(_Model):
+    type: Literal["model_call"] = "model_call"
+    id: str
+    turn: int = Field(description="Which user turn this call serves, starting at 1.")
+    input: ModelInput
+    output: ModelOutput
+    samples: list[Sample] = Field(default_factory=list)
+    timing: Optional[Timing] = None
+
+
+class ToolCall(_Model):
+    type: Literal["tool_call"] = "tool_call"
+    id: str
+    model_call_id: str
+    name: str
+    arguments: dict[str, Any]
+    raw: Optional[str] = Field(default=None, description="The text the model wrote to request the call.")
+
+
+class ToolResult(_Model):
+    type: Literal["tool_result"] = "tool_result"
+    id: str
+    tool_call_id: str
+    content: Any
+    mocked: bool = False
+
+
+class AssistantMessage(_Model):
+    type: Literal["assistant_message"] = "assistant_message"
+    id: str
+    model_call_id: str
+    text: str
+
+
+class ContextEvent(_Model):
+    type: Literal["context_event"] = "context_event"
+    id: str
+    kind: Literal["truncation", "compaction"]
+    tokens_before: Optional[int] = None
+    tokens_after: Optional[int] = None
+    note: Optional[str] = None
+
+
+Event = Annotated[
+    Union[UserMessage, ModelCall, ToolCall, ToolResult, AssistantMessage, ContextEvent],
+    Field(discriminator="type"),
+]
+
+
+class Trace(_Model):
+    schema_: Literal["glassbox-trace/0.1"] = Field(default=SCHEMA_VERSION, alias="schema")
+    id: str
+    title: str
+    fidelity: Literal[0, 1, 2] = Field(description="0 harness only, 1 + token probabilities, 2 + model internals.")
+    provenance: Provenance
+    model: ModelInfo
+    harness: Harness
+    events: list[Event]
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)

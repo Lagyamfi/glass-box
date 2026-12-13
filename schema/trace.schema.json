@@ -1,0 +1,842 @@
+{
+  "$defs": {
+    "Alternative": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "logprob": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "text",
+        "logprob"
+      ],
+      "title": "Alternative",
+      "type": "object"
+    },
+    "AssistantMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "assistant_message",
+          "default": "assistant_message",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "model_call_id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "model_call_id",
+        "text"
+      ],
+      "title": "AssistantMessage",
+      "type": "object"
+    },
+    "ContextEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "context_event",
+          "default": "context_event",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "truncation",
+            "compaction"
+          ],
+          "type": "string"
+        },
+        "tokens_before": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "tokens_after": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "kind"
+      ],
+      "title": "ContextEvent",
+      "type": "object"
+    },
+    "Harness": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "The app or harness, e.g. 'Ama (demo chat app)'.",
+          "type": "string"
+        },
+        "system_prompt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "tools": {
+          "items": {
+            "$ref": "#/$defs/ToolDef"
+          },
+          "type": "array"
+        },
+        "sampling": {
+          "$ref": "#/$defs/Sampling"
+        },
+        "chat_template": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Name of the chat template, if known."
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "Harness",
+      "type": "object"
+    },
+    "ModelCall": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "model_call",
+          "default": "model_call",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "turn": {
+          "description": "Which user turn this call serves, starting at 1.",
+          "type": "integer"
+        },
+        "input": {
+          "$ref": "#/$defs/ModelInput"
+        },
+        "output": {
+          "$ref": "#/$defs/ModelOutput"
+        },
+        "samples": {
+          "items": {
+            "$ref": "#/$defs/Sample"
+          },
+          "type": "array"
+        },
+        "timing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Timing"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "turn",
+        "input",
+        "output"
+      ],
+      "title": "ModelCall",
+      "type": "object"
+    },
+    "ModelInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Model identifier, e.g. 'Qwen/Qwen2.5-1.5B-Instruct'.",
+          "type": "string"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "parameters": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "layers": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "attention_heads": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "layer_types": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-layer kind for hybrid models."
+        },
+        "vocab_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "context_window": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "open_weights": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "ModelInfo",
+      "type": "object"
+    },
+    "ModelInput": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The exact rendered document, when known."
+        },
+        "tokens": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Token"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "token_count": {
+          "type": "integer"
+        },
+        "token_count_estimated": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "token_count"
+      ],
+      "title": "ModelInput",
+      "type": "object"
+    },
+    "ModelOutput": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "steps": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Step"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "stop_reason": {
+          "default": "unknown",
+          "enum": [
+            "end_turn",
+            "tool_use",
+            "max_tokens",
+            "unknown"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "ModelOutput",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "recorded",
+            "live",
+            "imported"
+          ],
+          "type": "string"
+        },
+        "source": {
+          "description": "What produced the trace, e.g. 'glassbox-recorder 0.1' or 'claude-code transcript'.",
+          "type": "string"
+        },
+        "created": {
+          "description": "ISO 8601 timestamp.",
+          "type": "string"
+        },
+        "notes": {
+          "description": "Honesty notes shown to readers, e.g. which data is mocked.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "source",
+        "created"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "Sample": {
+      "additionalProperties": false,
+      "description": "An alternative completion of the same input, e.g. for showing randomness.",
+      "properties": {
+        "temperature": {
+          "type": "number"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "max_tokens": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "text": {
+          "type": "string"
+        },
+        "truncated": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "temperature",
+        "text"
+      ],
+      "title": "Sample",
+      "type": "object"
+    },
+    "Sampling": {
+      "additionalProperties": false,
+      "properties": {
+        "strategy": {
+          "default": "unknown",
+          "enum": [
+            "greedy",
+            "sample",
+            "unknown"
+          ],
+          "type": "string"
+        },
+        "temperature": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "top_p": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "top_k": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "repetition_penalty": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "Sampling",
+      "type": "object"
+    },
+    "Step": {
+      "additionalProperties": false,
+      "description": "One generated token and what else the model considered.",
+      "properties": {
+        "token": {
+          "$ref": "#/$defs/Token"
+        },
+        "logprob": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "top": {
+          "description": "Top candidates, most likely first; includes the chosen token if it ranked.",
+          "items": {
+            "$ref": "#/$defs/Alternative"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "token"
+      ],
+      "title": "Step",
+      "type": "object"
+    },
+    "Timing": {
+      "additionalProperties": false,
+      "properties": {
+        "started": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "duration_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "Timing",
+      "type": "object"
+    },
+    "Token": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Vocabulary id; absent when the tokenizer is not public."
+        },
+        "text": {
+          "type": "string"
+        },
+        "segment": {
+          "enum": [
+            "system",
+            "tools",
+            "user",
+            "assistant",
+            "tool_call",
+            "tool_result",
+            "frame"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "segment"
+      ],
+      "title": "Token",
+      "type": "object"
+    },
+    "ToolCall": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "tool_call",
+          "default": "tool_call",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "model_call_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "arguments": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "raw": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The text the model wrote to request the call."
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "model_call_id",
+        "name",
+        "arguments"
+      ],
+      "title": "ToolCall",
+      "type": "object"
+    },
+    "ToolDef": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "parameters": {
+          "additionalProperties": true,
+          "description": "JSON Schema of the tool's arguments.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "parameters"
+      ],
+      "title": "ToolDef",
+      "type": "object"
+    },
+    "ToolResult": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "tool_result",
+          "default": "tool_result",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "tool_call_id": {
+          "type": "string"
+        },
+        "content": {},
+        "mocked": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "tool_call_id",
+        "content"
+      ],
+      "title": "ToolResult",
+      "type": "object"
+    },
+    "UserMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "user_message",
+          "default": "user_message",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "text"
+      ],
+      "title": "UserMessage",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "glassbox-trace/0.1",
+      "default": "glassbox-trace/0.1",
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "fidelity": {
+      "description": "0 harness only, 1 + token probabilities, 2 + model internals.",
+      "enum": [
+        0,
+        1,
+        2
+      ],
+      "type": "integer"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "model": {
+      "$ref": "#/$defs/ModelInfo"
+    },
+    "harness": {
+      "$ref": "#/$defs/Harness"
+    },
+    "events": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "assistant_message": "#/$defs/AssistantMessage",
+            "context_event": "#/$defs/ContextEvent",
+            "model_call": "#/$defs/ModelCall",
+            "tool_call": "#/$defs/ToolCall",
+            "tool_result": "#/$defs/ToolResult",
+            "user_message": "#/$defs/UserMessage"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/UserMessage"
+          },
+          {
+            "$ref": "#/$defs/ModelCall"
+          },
+          {
+            "$ref": "#/$defs/ToolCall"
+          },
+          {
+            "$ref": "#/$defs/ToolResult"
+          },
+          {
+            "$ref": "#/$defs/AssistantMessage"
+          },
+          {
+            "$ref": "#/$defs/ContextEvent"
+          }
+        ]
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "fidelity",
+    "provenance",
+    "model",
+    "harness",
+    "events"
+  ],
+  "title": "Trace",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Lagyamfi/glass-box/schema/trace.schema.json"
+}
