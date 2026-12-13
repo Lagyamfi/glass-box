@@ -1,0 +1,221 @@
+{
+  "$defs": {
+    "Ablation": {
+      "additionalProperties": false,
+      "description": "Leave-one-out: remove each word of the input in turn and measure the target token's probability.",
+      "properties": {
+        "model_call_id": {
+          "type": "string"
+        },
+        "step": {
+          "type": "integer"
+        },
+        "target": {
+          "type": "string"
+        },
+        "logprob": {
+          "description": "Log-probability of the target with nothing removed.",
+          "type": "number"
+        },
+        "effects": {
+          "items": {
+            "$ref": "#/$defs/WordEffect"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "model_call_id",
+        "step",
+        "target",
+        "logprob",
+        "effects"
+      ],
+      "title": "Ablation",
+      "type": "object"
+    },
+    "CallInternals": {
+      "additionalProperties": false,
+      "properties": {
+        "model_call_id": {
+          "type": "string"
+        },
+        "input_length": {
+          "type": "integer"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/StepInternals"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "model_call_id",
+        "input_length",
+        "steps"
+      ],
+      "title": "CallInternals",
+      "type": "object"
+    },
+    "StepInternals": {
+      "additionalProperties": false,
+      "properties": {
+        "lens": {
+          "description": "Logit lens: top guesses read out after each layer. Index 0 is the embedding, index L the final layer (the real output).",
+          "items": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array",
+              "items": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "attention": {
+          "description": "Per layer, the positions this step attended to most (mean over heads, position 0 excluded as an attention sink).",
+          "items": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array",
+              "items": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "attention_mean": {
+          "description": "Top positions averaged over all layers.",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array",
+            "items": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "lens",
+        "attention",
+        "attention_mean"
+      ],
+      "title": "StepInternals",
+      "type": "object"
+    },
+    "WordEffect": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "description": "First token position of the word in the call's input.",
+          "type": "integer"
+        },
+        "end": {
+          "description": "One past the last token position.",
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        },
+        "segment": {
+          "enum": [
+            "system",
+            "tools",
+            "user",
+            "assistant",
+            "tool_call",
+            "tool_result",
+            "frame"
+          ],
+          "type": "string"
+        },
+        "logprob": {
+          "description": "Log-probability of the target token with this word removed.",
+          "type": "number"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "text",
+        "segment",
+        "logprob"
+      ],
+      "title": "WordEffect",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "glassbox-internals/0.1",
+      "default": "glassbox-internals/0.1",
+      "type": "string"
+    },
+    "trace_id": {
+      "type": "string"
+    },
+    "model_id": {
+      "type": "string"
+    },
+    "lens_top_k": {
+      "type": "integer"
+    },
+    "attention_top_k": {
+      "type": "integer"
+    },
+    "notes": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "calls": {
+      "items": {
+        "$ref": "#/$defs/CallInternals"
+      },
+      "type": "array"
+    },
+    "ablations": {
+      "items": {
+        "$ref": "#/$defs/Ablation"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "trace_id",
+    "model_id",
+    "lens_top_k",
+    "attention_top_k",
+    "calls"
+  ],
+  "title": "Internals",
+  "type": "object",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/Lagyamfi/glass-box/schema/internals.schema.json"
+}

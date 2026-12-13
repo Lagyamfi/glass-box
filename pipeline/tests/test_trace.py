@@ -6,7 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from glassbox.schema import schema
-from glassbox.trace import Trace
+from glassbox.trace import Internals, Trace
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -53,7 +53,16 @@ def test_checked_in_schema_matches_models():
     assert on_disk == schema(), "schema/trace.schema.json is stale: run `python -m glassbox.schema > ../schema/trace.schema.json`"
 
 
-@pytest.mark.parametrize("path", sorted((ROOT / "traces").glob("*.json")), ids=lambda p: p.name)
+TRACES = sorted(p for p in (ROOT / "traces").glob("*.json") if not p.name.endswith(".internals.json") and p.name != "index.json")
+INTERNALS = sorted((ROOT / "traces").glob("*.internals.json"))
+
+
+def test_checked_in_internals_schema_matches_models():
+    on_disk = json.loads((ROOT / "schema" / "internals.schema.json").read_text())
+    assert on_disk == schema("internals")
+
+
+@pytest.mark.parametrize("path", TRACES, ids=lambda p: p.name)
 def test_checked_in_traces_validate(path):
     t = Trace.model_validate_json(path.read_text())
     ids = [e.id for e in t.events]
@@ -68,3 +77,38 @@ def test_checked_in_traces_validate(path):
             assert len(e.input.tokens) == e.input.token_count
             if e.input.text is not None:
                 assert "".join(tok.text for tok in e.input.tokens) == e.input.text
+
+    for att in t.attachments:
+        assert (path.parent / att.path).exists(), f"missing attachment {att.path}"
+    if t.variant:
+        assert t.id == f"{t.variant.of}--{t.variant.key}"
+        assert (path.parent / f"{t.variant.of}.json").exists(), "variant points at a missing original"
+
+
+@pytest.mark.parametrize("path", INTERNALS, ids=lambda p: p.name)
+def test_internals_match_their_trace(path):
+    ins = Internals.model_validate_json(path.read_text())
+    trace = Trace.model_validate_json((path.parent / f"{ins.trace_id}.json").read_text())
+    calls = {e.id: e for e in trace.events if e.type == "model_call"}
+    layers = trace.model.layers
+    for ci in ins.calls:
+        call = calls[ci.model_call_id]
+        assert ci.input_length == call.input.token_count
+        assert len(ci.steps) == len(call.output.steps)
+        agree = 0
+        for k, (st, rec) in enumerate(zip(ci.steps, call.output.steps)):
+            assert len(st.lens) == layers + 1 and len(st.attention) == layers
+            seq_len = ci.input_length + k  # positions the step could see
+            assert all(0 < pos < seq_len for layer in st.attention for pos, _ in layer)
+            agree += st.lens[-1][0][0] == rec.token.text
+        assert agree >= 0.95 * len(ci.steps), "final-layer lens should reproduce the recorded tokens"
+    for ab in ins.ablations:
+        call = calls[ab.model_call_id]
+        assert ab.target == call.output.steps[ab.step].token.text
+        assert all(0 <= e.start < e.end <= call.input.token_count for e in ab.effects)
+
+
+def test_index_is_up_to_date():
+    from glassbox.index import build
+    on_disk = json.loads((ROOT / "traces" / "index.json").read_text())
+    assert on_disk == build(ROOT / "traces"), "traces/index.json is stale: run `python -m glassbox.index ../traces`"

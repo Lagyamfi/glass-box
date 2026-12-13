@@ -1,0 +1,31 @@
+"""Write traces/index.json: the traces the site can load, with their variants and attachments.
+
+    python -m glassbox.index ../traces
+"""
+from __future__ import annotations
+
+import json
+import pathlib
+import sys
+
+from .trace import Trace
+
+
+def build(folder: pathlib.Path) -> dict:
+    entries = []
+    for p in sorted(folder.glob("*.json")):
+        if p.name == "index.json" or p.name.endswith(".internals.json"):
+            continue
+        t = Trace.model_validate_json(p.read_text())
+        entries.append({
+            "id": t.id, "title": t.title, "path": p.name, "fidelity": t.fidelity, "model": t.model.id,
+            **({"variant": t.variant.model_dump()} if t.variant else {}),
+            "attachments": [a.model_dump(exclude_none=True) for a in t.attachments],
+        })
+    return {"traces": entries}
+
+
+if __name__ == "__main__":
+    folder = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "../traces")
+    (folder / "index.json").write_text(json.dumps(build(folder), indent=2) + "\n")
+    print(f"wrote {folder / 'index.json'}")

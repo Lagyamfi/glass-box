@@ -71,3 +71,24 @@ def test_label_tokens_uses_first_character():
     spans = [Span("system", 0, 5), Span("user", 10, 15)]
     offsets = [(0, 2), (2, 6), (6, 10), (10, 12), (14, 18), (18, 20)]
     assert label_tokens(offsets, spans) == ["system", "system", "frame", "user", "user", "frame"]
+
+
+def test_apply_variant_swaps_tool_result_and_links_back():
+    import json, pathlib
+    from glassbox.record import apply_variant
+    sc = json.loads((pathlib.Path(__file__).parents[1] / "scenarios" / "accra-umbrella.json").read_text())
+    v = apply_variant(sc, "rain-90")
+    assert v["id"] == "accra-umbrella--rain-90"
+    assert v["variant"] == {"of": "accra-umbrella", "change": sc["variants"][1]["change"], "key": "rain-90"}
+    assert v["mock_tools"]["get_weather_forecast"]["results"]["accra"]["chance_of_rain"] == "90%"
+    assert v["turns"] == sc["turns"][:1] and "samples" not in v
+    assert sc["mock_tools"]["get_weather_forecast"]["results"]["accra"]["chance_of_rain"] == "5%"  # original untouched
+
+
+def test_words_group_tokens_by_whitespace_and_segment():
+    from glassbox.internals import words
+    from glassbox.trace import Token
+    toks = [Token(text=t, segment=s) for t, s in [
+        ("<|im_start|>", "frame"), ("Hello", "user"), (" wor", "user"), ("ld", "user"), ("?", "user"),
+        ("<|im_end|>", "frame"), ("5", "tool_result"), ("%", "tool_result")]]
+    assert words(toks) == [(1, 2), (2, 5), (6, 8)]

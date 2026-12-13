@@ -55,6 +55,37 @@
       "title": "AssistantMessage",
       "type": "object"
     },
+    "Attachment": {
+      "additionalProperties": false,
+      "description": "A sidecar file with more detail, loaded only when needed (e.g. model internals).",
+      "properties": {
+        "kind": {
+          "const": "internals",
+          "type": "string"
+        },
+        "path": {
+          "description": "Path relative to the trace file.",
+          "type": "string"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "kind",
+        "path"
+      ],
+      "title": "Attachment",
+      "type": "object"
+    },
     "ContextEvent": {
       "additionalProperties": false,
       "properties": {
@@ -756,6 +787,31 @@
       ],
       "title": "UserMessage",
       "type": "object"
+    },
+    "Variant": {
+      "additionalProperties": false,
+      "description": "This trace is a what-if copy of another, with one thing changed.",
+      "properties": {
+        "of": {
+          "description": "Id of the original trace.",
+          "type": "string"
+        },
+        "change": {
+          "description": "What was changed, in plain words.",
+          "type": "string"
+        },
+        "key": {
+          "description": "Short machine key for the change, e.g. 'rain-90'.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "of",
+        "change",
+        "key"
+      ],
+      "title": "Variant",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -824,6 +880,23 @@
         ]
       },
       "type": "array"
+    },
+    "attachments": {
+      "items": {
+        "$ref": "#/$defs/Attachment"
+      },
+      "type": "array"
+    },
+    "variant": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Variant"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [
@@ -837,6 +910,6 @@
   ],
   "title": "Trace",
   "type": "object",
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/Lagyamfi/glass-box/schema/trace.schema.json"
 }

@@ -22,6 +22,7 @@ import {
   DocView, Generator, HOOD_LABEL, Json, LABEL, Legend, Panel, Phone, ProbBars, Stat, TokenChips,
 } from "./components";
 import { useMode } from "./mode";
+import { LayerScene, LookedScene, WhatIfScene } from "./inside";
 
 export interface TokenizerCompare {
   pairs: { lang: string; text: string }[];
@@ -381,6 +382,20 @@ export function scenes(trace: Trace): Scene[] {
       simple: `The document now holds the forecast. The model reads it all again from the top and writes the answer you saw${answer1 ? "" : ""}, one token at a time. Nothing checks that answer against the forecast.`,
       hood: "Turn 1 took two model calls: one wrote the tool request, the other wrote the answer. The samples below used the same request with random sampling, several seeds per temperature.",
       View: AnswerScene },
+    { id: "layer-by-layer", nav: "Layer by layer", title: "Inside the model, the answer forms layer by layer",
+      simple: `The model is a stack of ${layers} layers. Each one refines a running guess about the next token. Pick a word from Ama’s answer and read its tower from the bottom up: the early layers are noise, then a guess appears, sometimes changes its mind, and settles near the top.`,
+      hood: "Logit lens: the model’s final normalisation and unembedding are applied to the residual stream after every layer, giving the next-token distribution the model would output if it stopped there. It is an approximation; early layers are not trained to be read this way.",
+      dyk: ["It nearly said “Yes”", "For the first word of the Accra answer, the middle layers lean towards “Yes”. Only the last few layers switch to “According”. Sampling at random picked “Yes” in one run, and that answer said it would rain."],
+      View: ({ trace }) => <LayerScene trace={trace} /> },
+    { id: "where-it-looked", nav: "Where it looked", title: "What the model used to decide",
+      simple: "Why did Ama say you don’t need an umbrella? We deleted each word of the document in turn and asked the model again. The words whose absence changed its choice the most are the ones it relied on. Switch to “Where it looked” to see its attention instead.",
+      hood: "Leave-one-out ablation per word (tokens removed, model re-run, change in the chosen token’s probability), computed for selected steps. Attention is averaged over heads; position 0 is excluded as an attention sink. Attention indicates information flow, not causal importance; the ablation is the causal test.",
+      more: "This is the same kind of question interpretability researchers ask, with simpler tools. Research methods such as attribution graphs trace the internal features involved, not just input words.",
+      View: ({ trace }) => <LookedScene trace={trace} /> },
+    { id: "what-if", nav: "What if?", title: "Change the forecast, change the answer",
+      simple: "We ran the same conversation again with only the weather result changed. Nothing else in the document moved. The model has no opinion of its own about Accra’s weather; it follows what the tool pasted in.",
+      hood: "Counterfactual runs: identical system prompt, tools and user turn; only the mocked tool result differs. Greedy decoding, so differences come from the input alone. The bars show the first-token distribution in each run.",
+      View: ({ trace }) => <WhatIfScene trace={trace} /> },
     { id: "no-memory", nav: "No memory", title: "It doesn’t remember you. The app resends everything",
       simple: "You ask a follow-up. The model has no memory of the first exchange. The app sends the whole conversation again, hidden instructions included, and the document grows with every step.",
       hood: "Each API request is stateless and carries the full history. Providers cache the repeated start of the document to save compute, but it is still sent and still counts towards the context window.",

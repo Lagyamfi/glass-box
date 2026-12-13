@@ -1,0 +1,184 @@
+"""Compute model internals for a recorded trace (fidelity 2) and write them as a sidecar file.
+
+    python -m glassbox.internals ../traces/accra-umbrella.json \
+        --focus m2@0 --focus m2@don --focus m4@might
+
+Every model call is replayed with the recorded tokens in one forward pass (teacher forcing), so the
+internals describe exactly the run in the trace. Per generated token we keep:
+  * the logit lens: the top guesses read out after every layer,
+  * attention: the positions each layer looked at most (mean over heads).
+For each --focus step we also run leave-one-out: delete each word of the input in turn and measure
+how the probability of the chosen token changes.
+
+Focus syntax: CALL@INDEX (step number) or CALL@TEXT (first step whose token, stripped, equals TEXT).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import sys
+import time
+
+from .trace import (INTERNALS_VERSION, Ablation, Attachment, CallInternals, Internals, ModelCall, StepInternals, Trace,
+                    WordEffect)
+
+LENS_K = 3
+ATTN_K = 5
+ATTN_MEAN_K = 12
+NOTES = [
+    "Logit lens: the model's final normalisation and output layer are applied to each intermediate layer. "
+    "It approximates what the model would say if it stopped at that depth; early layers are often unreadable.",
+    "Attention: averaged over all heads of a layer. Position 0 is left out because models park spare attention on "
+    "the first token (an 'attention sink'). Attention shows where information can flow, not proof of why.",
+    "Leave-one-out: each word of the document is removed in turn and the chosen token's probability is measured "
+    "again. Large drops mean the word mattered for that choice.",
+]
+
+
+def words(tokens) -> list[tuple[int, int]]:
+    """Group input token positions into words: a new word starts at whitespace or when the segment changes."""
+    spans: list[tuple[int, int]] = []
+    start = None
+    for i, t in enumerate(tokens):
+        if t.segment == "frame":
+            if start is not None:
+                spans.append((start, i))
+                start = None
+            continue
+        boundary = (start is None or t.text[:1].isspace() or t.segment != tokens[start].segment
+                    or tokens[i - 1].text.endswith(("\n", " ")))
+        if boundary:
+            if start is not None:
+                spans.append((start, i))
+            start = i
+    if start is not None:
+        spans.append((start, len(tokens)))
+    return [(a, b) for a, b in spans if "".join(tokens[k].text for k in range(a, b)).strip()]
+
+
+def find_step(call: ModelCall, spec: str) -> int:
+    if spec.isdigit():
+        return int(spec)
+    for i, s in enumerate(call.output.steps or []):
+        if s.token.text.strip() == spec:
+            return i
+    raise SystemExit(f"{call.id}: no step whose token is {spec!r}")
+
+
+class Lens:
+    def __init__(self, model_id: str):
+        import torch
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+
+        self.torch = torch
+        self.tok = AutoTokenizer.from_pretrained(model_id)
+        self.model = AutoModelForCausalLM.from_pretrained(model_id, dtype=torch.float32, attn_implementation="eager")
+        self.model.eval()
+        inner = self.model.model
+        self.norm = inner.norm
+        self.head = self.model.get_output_embeddings()
+
+    def call_internals(self, call: ModelCall) -> CallInternals:
+        torch = self.torch
+        ids_in = [t.id for t in call.input.tokens]
+        gen = [s.token.id for s in call.output.steps]
+        n_in = len(ids_in)
+        seq = torch.tensor([ids_in + gen[:-1]])
+        with torch.no_grad():
+            out = self.model(seq, output_hidden_states=True, output_attentions=True)
+        positions = torch.arange(n_in - 1, n_in - 1 + len(gen))
+        hs = out.hidden_states  # L+1 tensors [1, seq, d]
+        L = len(hs) - 1
+        lens_by_layer = []
+        with torch.no_grad():
+            for layer, h in enumerate(hs):
+                x = h[0, positions]
+                x = x if layer == L else self.norm(x)  # the last hidden state already has the final norm
+                logp = torch.log_softmax(self.head(x).float(), -1)
+                top = torch.topk(logp, LENS_K)
+                lens_by_layer.append([[(self.tok.decode([int(i)]), round(float(v), 3)) for v, i in zip(tv, ti)]
+                                      for tv, ti in zip(top.values, top.indices)])
+        steps = []
+        for k, p in enumerate(positions.tolist()):
+            per_layer = []
+            stack = []
+            for a in out.attentions:  # [1, heads, seq, seq]
+                w = a[0, :, p, : p + 1].mean(0).clone()
+                w[0] = 0.0
+                stack.append(w)
+                tv, ti = torch.topk(w, min(ATTN_K, w.numel()))
+                per_layer.append([(int(i), round(float(v), 3)) for v, i in zip(tv, ti)])
+            mean = torch.stack(stack).mean(0)
+            tv, ti = torch.topk(mean, min(ATTN_MEAN_K, mean.numel()))
+            steps.append(StepInternals(
+                lens=[lens_by_layer[layer][k] for layer in range(L + 1)],
+                attention=per_layer,
+                attention_mean=[(int(i), round(float(v), 4)) for v, i in zip(tv, ti)],
+            ))
+        return CallInternals(model_call_id=call.id, input_length=n_in, steps=steps)
+
+    def logprob(self, ids: list[int], target: int) -> float:
+        torch = self.torch
+        with torch.no_grad():
+            logits = self.model(torch.tensor([ids])).logits[0, -1]
+        return float(torch.log_softmax(logits.float(), -1)[target])
+
+    def ablation(self, call: ModelCall, step: int) -> Ablation:
+        toks = call.input.tokens
+        ids_in = [t.id for t in toks]
+        gen = [s.token.id for s in call.output.steps]
+        prefix, target = gen[:step], gen[step]
+        base = self.logprob(ids_in + prefix, target)
+        effects = []
+        t0 = time.time()
+        spans = words(toks)
+        for n, (a, b) in enumerate(spans):
+            lp = self.logprob(ids_in[:a] + ids_in[b:] + prefix, target)
+            effects.append(WordEffect(start=a, end=b, text="".join(toks[k].text for k in range(a, b)),
+                                      segment=toks[a].segment, logprob=round(lp, 4)))
+            if n % 50 == 0:
+                print(f"    {call.id}@{step}: {n}/{len(spans)} words ({time.time() - t0:.0f}s)", file=sys.stderr)
+        return Ablation(model_call_id=call.id, step=step, target=self.tok.decode([target]), logprob=round(base, 4),
+                        effects=effects)
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("trace", type=pathlib.Path)
+    ap.add_argument("--focus", action="append", default=[], help="CALL@INDEX or CALL@TEXT, e.g. m2@don")
+    ap.add_argument("--out", type=pathlib.Path, help="default: <trace>.internals.json next to the trace")
+    a = ap.parse_args(argv)
+    trace = Trace.model_validate_json(a.trace.read_text())
+    out = a.out or a.trace.with_name(a.trace.stem + ".internals.json")
+    calls = {e.id: e for e in trace.events if e.type == "model_call"}
+    lens = Lens(trace.model.id)
+
+    results = []
+    for c in calls.values():
+        t0 = time.time()
+        ci = lens.call_internals(c)
+        agree = sum(s.lens[-1][0][0] == st.token.text for s, st in zip(ci.steps, c.output.steps))
+        print(f"  {c.id}: {len(ci.steps)} steps, final layer agrees with the recording on {agree}/{len(ci.steps)} "
+              f"({time.time() - t0:.0f}s)", file=sys.stderr)
+        results.append(ci)
+
+    ablations = []
+    for spec in a.focus:
+        cid, _, what = spec.partition("@")
+        call = calls[cid]
+        ablations.append(lens.ablation(call, find_step(call, what)))
+
+    internals = Internals(trace_id=trace.id, model_id=trace.model.id, lens_top_k=LENS_K, attention_top_k=ATTN_K,
+                          notes=NOTES, calls=results, ablations=ablations)
+    out.write_text(internals.model_dump_json(by_alias=True))
+    rel = out.name
+    trace.attachments = [x for x in trace.attachments if x.kind != "internals"] + [
+        Attachment(kind="internals", path=rel, description="Logit lens, attention and leave-one-out for this run")]
+    trace.fidelity = 2
+    a.trace.write_text(trace.model_dump_json(by_alias=True, exclude_none=True))
+    print(f"wrote {out} ({out.stat().st_size // 1024} KB) and linked it from {a.trace.name}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

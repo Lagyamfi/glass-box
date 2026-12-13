@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const SCENES = ["the-chat", "whats-sent", "tokens", "the-guess", "word-by-word", "tool-call", "the-answer", "no-memory", "context-window", "recap"];
+const SCENES = ["the-chat", "whats-sent", "tokens", "the-guess", "word-by-word", "tool-call", "the-answer", "layer-by-layer", "where-it-looked", "what-if", "no-memory", "context-window", "recap"];
 
 function watchErrors(page: Page) {
   const errors: string[] = [];
@@ -63,4 +63,27 @@ test("the guess responds to temperature and dice", async ({ page }) => {
   await expect(page.locator(".bars .pv").first()).toHaveText("99%+");
   await page.getByRole("button", { name: "Roll the dice" }).click();
   await expect(page.locator(".note").last()).toContainText("Picked");
+});
+
+test("layer by layer shows a tower that settles on the chosen token", async ({ page }) => {
+  await page.goto("/#layer-by-layer");
+  await expect(page.locator(".tower .floor")).toHaveCount(29);
+  await expect(page.locator(".vis h3").nth(1)).toContainText("settles at layer");
+  await page.locator(".chips.pick .chip").nth(3).click();
+  await expect(page.locator(".vis h3").nth(1)).toContainText("“ weather”");
+});
+
+test("where it looked shows leave-one-out results for the umbrella decision", async ({ page }) => {
+  await page.goto("/#where-it-looked");
+  await expect(page.locator(".vis h3").nth(1)).toContainText("Writing");
+  await expect(page.locator(".bars.loo > div").first()).toBeVisible();
+  await expect(page.locator(".heatdoc .hot").first()).toBeVisible();
+  await page.getByRole("button", { name: "Where it looked" }).click();
+  await expect(page.locator(".heatdoc .hot").first()).toBeVisible();
+});
+
+test("what if compares the original with the variants", async ({ page }) => {
+  await page.goto("/#what-if");
+  await expect(page.locator(".whatif .panel")).toHaveCount(3);
+  await expect(page.locator(".whatif .panel.orig h3")).toHaveText("5% chance of rain");
 });

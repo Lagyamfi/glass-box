@@ -175,6 +175,20 @@ Event = Annotated[
 ]
 
 
+class Attachment(_Model):
+    """A sidecar file with more detail, loaded only when needed (e.g. model internals)."""
+    kind: Literal["internals"]
+    path: str = Field(description="Path relative to the trace file.")
+    description: Optional[str] = None
+
+
+class Variant(_Model):
+    """This trace is a what-if copy of another, with one thing changed."""
+    of: str = Field(description="Id of the original trace.")
+    change: str = Field(description="What was changed, in plain words.")
+    key: str = Field(description="Short machine key for the change, e.g. 'rain-90'.")
+
+
 class Trace(_Model):
     schema_: Literal["glassbox-trace/0.1"] = Field(default=SCHEMA_VERSION, alias="schema")
     id: str
@@ -184,5 +198,62 @@ class Trace(_Model):
     model: ModelInfo
     harness: Harness
     events: list[Event]
+    attachments: list[Attachment] = Field(default_factory=list)
+    variant: Optional[Variant] = None
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+
+# ---- internals sidecar (fidelity 2) ---------------------------------------------------------------
+
+INTERNALS_VERSION = "glassbox-internals/0.1"
+
+Guess = tuple[str, float]
+"""(token text, log-probability)"""
+Source = tuple[int, float]
+"""(position in the sequence, attention weight). Positions below the call's input_length are input tokens;
+the rest are tokens the model had already written in this call."""
+
+
+class StepInternals(_Model):
+    lens: list[list[Guess]] = Field(description="Logit lens: top guesses read out after each layer. Index 0 is the "
+                                                "embedding, index L the final layer (the real output).")
+    attention: list[list[Source]] = Field(description="Per layer, the positions this step attended to most "
+                                                      "(mean over heads, position 0 excluded as an attention sink).")
+    attention_mean: list[Source] = Field(description="Top positions averaged over all layers.")
+
+
+class CallInternals(_Model):
+    model_call_id: str
+    input_length: int
+    steps: list[StepInternals]
+
+
+class WordEffect(_Model):
+    start: int = Field(description="First token position of the word in the call's input.")
+    end: int = Field(description="One past the last token position.")
+    text: str
+    segment: Segment
+    logprob: float = Field(description="Log-probability of the target token with this word removed.")
+
+
+class Ablation(_Model):
+    """Leave-one-out: remove each word of the input in turn and measure the target token's probability."""
+    model_call_id: str
+    step: int
+    target: str
+    logprob: float = Field(description="Log-probability of the target with nothing removed.")
+    effects: list[WordEffect]
+
+
+class Internals(_Model):
+    schema_: Literal["glassbox-internals/0.1"] = Field(default=INTERNALS_VERSION, alias="schema")
+    trace_id: str
+    model_id: str
+    lens_top_k: int
+    attention_top_k: int
+    notes: list[str] = Field(default_factory=list)
+    calls: list[CallInternals]
+    ablations: list[Ablation] = Field(default_factory=list)
 
     model_config = ConfigDict(extra="forbid", populate_by_name=True)

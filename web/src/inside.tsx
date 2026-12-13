@@ -1,0 +1,289 @@
+/* Inside the model: layer-by-layer guesses, where it looked, and what-if variants. */
+import { useMemo, useState } from "react";
+import type { ModelCall, Trace } from "./trace/schema.gen";
+import type { Ablation, CallInternals, Internals } from "./trace/internals.gen";
+import { callsOfTurn, modelCalls, pct, prob, showToken, toolCallsOf, toolResultOf } from "./trace/derive";
+import { loadInternals, loadVariants, useAsync } from "./trace/load";
+import { Panel, ProbBars, altsAsProbs } from "./components";
+import { useMode } from "./mode";
+
+/* ---- shared pieces --------------------------------------------------------------------------- */
+
+interface Pick { call: ModelCall; ci: CallInternals; step: number }
+
+function useInternals(trace: Trace) {
+  return useAsync(() => loadInternals(trace), [trace.id]);
+}
+
+function Loading({ error }: { error?: string }) {
+  return <Panel><p className="note" style={{ margin: 0 }}>{error ? `Could not load the model internals: ${error}` : "Loading what happened inside the model…"}</p></Panel>;
+}
+
+/** The calls worth exploring, with friendly names. */
+function namedCalls(trace: Trace) {
+  const out: { name: string; call: ModelCall }[] = [];
+  for (const turn of [1, 2]) {
+    const { toolRequest, answer } = callsOfTurn(trace, turn);
+    const city = toolRequest ? String(toolCallsOf(trace, toolRequest.id)[0]?.arguments.city ?? "") : "";
+    if (answer) out.push({ name: `Answer${city ? ` about ${city}` : ""}`, call: answer });
+    if (toolRequest) out.push({ name: `Tool request${city ? ` (${city})` : ""}`, call: toolRequest });
+  }
+  return out;
+}
+
+const ablationFor = (ins: Internals, callId: string, step: number) =>
+  ins.ablations?.find((a) => a.model_call_id === callId && a.step === step);
+
+/** Answer tokens as chips to choose a step; tokens with a leave-one-out test get a dot. */
+function StepPicker({ trace, ins, value, onChange, preferTested }: {
+  trace: Trace; ins: Internals; value: Pick; onChange: (p: Pick) => void; preferTested?: boolean;
+}) {
+  const calls = namedCalls(trace).filter((c) => ins.calls.some((ci) => ci.model_call_id === c.call.id));
+  const choose = (call: ModelCall) => {
+    const ci = ins.calls.find((x) => x.model_call_id === call.id)!;
+    const tested = ins.ablations?.filter((a) => a.model_call_id === call.id).map((a) => a.step) ?? [];
+    onChange({ call, ci, step: preferTested && tested.length ? tested[tested.length - 1] : 0 });
+  };
+  const steps = value.call.output.steps ?? [];
+  return (
+    <>
+      <div className="ctrl" style={{ marginBottom: 10 }}>
+        <span className="seg">
+          {calls.map((c) => <button key={c.call.id} aria-pressed={c.call.id === value.call.id} onClick={() => choose(c.call)}>{c.name}</button>)}
+        </span>
+      </div>
+      <div className="chips pick">
+        {steps.map((s, k) => {
+          if (s.token.text.startsWith("<|")) return null;
+          const tested = !!ablationFor(ins, value.call.id, k);
+          return (
+            <span key={k} className={`chip${k === value.step ? " sel" : ""}${tested ? " tested" : ""}`}
+              style={{ "--c": "var(--c-assistant)", cursor: "pointer" } as React.CSSProperties}
+              onClick={() => onChange({ ...value, step: k })} title={tested ? "leave-one-out tested" : undefined}>
+              {showToken(s.token.text)}
+            </span>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+function initialPick(trace: Trace, ins: Internals, preferTested: boolean): Pick | null {
+  const first = namedCalls(trace).find((c) => ins.calls.some((ci) => ci.model_call_id === c.call.id));
+  if (!first) return null;
+  const ci = ins.calls.find((x) => x.model_call_id === first.call.id)!;
+  const tested = ins.ablations?.filter((a) => a.model_call_id === first.call.id).map((a) => a.step) ?? [];
+  return { call: first.call, ci, step: preferTested && tested.length ? tested[tested.length - 1] : 0 };
+}
+
+/* ---- layer by layer --------------------------------------------------------------------------- */
+
+/** Layer from which the top guess stays equal to the final answer. */
+export function settleLayer(lens: [string, number][][]): number {
+  const final = lens[lens.length - 1][0][0];
+  let k = lens.length - 1;
+  while (k > 0 && lens[k - 1][0][0] === final) k--;
+  return k;
+}
+
+/** The readable top guesses on the way up, without repeats: e.g. There → Yes → According. */
+export function guessPath(lens: [string, number][][], minP = 0.05): string[] {
+  const out: string[] = [];
+  for (const layer of lens) {
+    const [text, lp] = layer[0];
+    if (prob(lp) < minP || !text.trim()) continue;
+    if (out[out.length - 1] !== text) out.push(text);
+  }
+  return out;
+}
+
+export function LayerScene({ trace }: { trace: Trace }) {
+  const { data: ins, error } = useInternals(trace);
+  const [pick, setPick] = useState<Pick | null>(null);
+  const p = pick ?? (ins ? initialPick(trace, ins, false) : null);
+  if (!ins || !p) return <Loading error={error} />;
+  const st = p.ci.steps[p.step];
+  const L = st.lens.length - 1;
+  const settle = settleLayer(st.lens);
+  const path = guessPath(st.lens);
+  const chosen = p.call.output.steps![p.step].token.text;
+  return (
+    <>
+      <Panel title="Pick a token Ama wrote" note="then watch it form, layer by layer">
+        <StepPicker trace={trace} ins={ins} value={p} onChange={setPick} />
+      </Panel>
+      <Panel title={`“${showToken(chosen)}”: settles at layer ${settle} of ${L}`} note={path.length > 1 ? `its guess moved: ${path.map((x) => showToken(x)).join(" → ")}` : "one guess all the way up"}>
+        <div className="tower" key={`${p.call.id}-${p.step}`}>
+          {st.lens.map((_, i) => {
+            const layer = L - i;
+            const guesses = st.lens[layer];
+            const [text, lp] = guesses[0];
+            const settled = layer >= settle;
+            const faint = prob(lp) < 0.05;
+            return (
+              <div key={layer} className={`floor${settled ? " settled" : ""}${faint ? " faint" : ""}`} style={{ animationDelay: `${(L - layer) * 22}ms` }}>
+                <span className="lvl">{layer === 0 ? "input" : layer === L ? `layer ${layer} · output` : `layer ${layer}`}</span>
+                <span className="tk">{showToken(text)}</span>
+                <span className="tr"><div style={{ width: `${(prob(lp) * 100).toFixed(1)}%` }} /></span>
+                <span className="pv">{pct(prob(lp))}</span>
+                <span className="alts">{guesses.slice(1).map(([t]) => showToken(t)).join("  ")}</span>
+              </div>
+            );
+          })}
+        </div>
+        <p className="note">Read from the bottom up. Each layer refines a running guess; faded rows are layers where the guess is still noise.</p>
+      </Panel>
+    </>
+  );
+}
+
+/* ---- where it looked ------------------------------------------------------------------------- */
+
+type Heat = Map<number, number>; // position → weight in [0, 1]
+
+function attentionHeat(ci: CallInternals, step: number, layer: number | null): Heat {
+  const st = ci.steps[step];
+  const src = layer === null ? st.attention_mean : st.attention[layer - 1];
+  const max = Math.max(...src.map(([, w]) => w), 1e-9);
+  return new Map(src.map(([pos, w]) => [pos, w / max]));
+}
+
+interface Effect { start: number; end: number; text: string; segment: string; delta: number; without: number }
+
+function effects(ab: Ablation): Effect[] {
+  const base = prob(ab.logprob);
+  return ab.effects.map((e) => ({ ...e, without: prob(e.logprob), delta: base - prob(e.logprob) }));
+}
+
+function ablationHeat(ab: Ablation): Heat {
+  const es = effects(ab);
+  const max = Math.max(...es.map((e) => Math.abs(e.delta)), 1e-9);
+  const heat: Heat = new Map();
+  for (const e of es) for (let k = e.start; k < e.end; k++) heat.set(k, e.delta / max);
+  return heat;
+}
+
+function HeatDoc({ trace, call, ci, step, heat }: { trace: Trace; call: ModelCall; ci: CallInternals; step: number; heat: Heat }) {
+  const { hood } = useMode();
+  const toks = call.input.tokens ?? [];
+  const written = (call.output.steps ?? []).slice(0, step);
+  const all = [...toks.map((t) => ({ text: t.text, seg: t.segment })), ...written.map((s) => ({ text: s.token.text, seg: "assistant" as const }))];
+  // In Simple mode, fold the long tool menu away unless something in it is hot.
+  const toolSpan = toks.reduce<[number, number] | null>((acc, t, i) => (t.segment === "tools" ? [acc ? acc[0] : i, i + 1] : acc), null);
+  const toolHot = toolSpan && [...heat.entries()].some(([pos, w]) => pos >= toolSpan[0] && pos < toolSpan[1] && Math.abs(w) > 0.25);
+  void trace; void ci;
+  return (
+    <div className="scrollbox heatdoc">
+      {all.map((t, i) => {
+        if (!hood && toolSpan && !toolHot && i >= toolSpan[0] && i < toolSpan[1]) {
+          return i === toolSpan[0] ? <span key={i} className="fold">[tool menu: {toolSpan[1] - toolSpan[0]} tokens]</span> : null;
+        }
+        if (!hood && t.seg === "frame") return t.text.includes("\n") ? <br key={i} /> : null;
+        const w = heat.get(i) ?? 0;
+        const cls = w > 0 ? "hot" : w < 0 ? "cold" : "";
+        return (
+          <span key={i} className={`${cls}${i === toks.length + step - 1 ? " cur" : ""}${t.seg === "frame" ? " fr" : ""}`}
+            style={w ? ({ "--w": Math.min(1, Math.sqrt(Math.abs(w))) } as React.CSSProperties) : undefined}>
+            {t.text}
+          </span>
+        );
+      })}
+      <span className="next">▮</span>
+    </div>
+  );
+}
+
+export function LookedScene({ trace }: { trace: Trace }) {
+  const { data: ins, error } = useInternals(trace);
+  const [pick, setPick] = useState<Pick | null>(null);
+  const [mode, setMode] = useState<"loo" | "attn">("loo");
+  const [layer, setLayer] = useState<number | null>(null);
+  const p = pick ?? (ins ? initialPick(trace, ins, true) : null);
+  const ab = ins && p ? ablationFor(ins, p.call.id, p.step) : undefined;
+  const top = useMemo(() => (ab ? effects(ab).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).slice(0, 6) : []), [ab]);
+  if (!ins || !p) return <Loading error={error} />;
+  const L = p.ci.steps[p.step].attention.length;
+  const useLoo = mode === "loo" && !!ab;
+  const heat = useLoo ? ablationHeat(ab!) : attentionHeat(p.ci, p.step, layer);
+  const chosen = p.call.output.steps![p.step].token.text;
+  return (
+    <>
+      <Panel title="Pick a token Ama wrote" note="dotted ones have the deeper test">
+        <StepPicker trace={trace} ins={ins} value={p} onChange={setPick} preferTested />
+      </Panel>
+      <Panel title={`Writing “${showToken(chosen)}”`} note={`chosen at ${pct(prob(p.call.output.steps![p.step].logprob ?? 0))}`}>
+        <div className="ctrl" style={{ marginBottom: 10 }}>
+          <span className="seg">
+            <button aria-pressed={useLoo} disabled={!ab} onClick={() => setMode("loo")}>What mattered</button>
+            <button aria-pressed={!useLoo} onClick={() => setMode("attn")}>Where it looked</button>
+          </span>
+          {!useLoo && (
+            <>
+              <label htmlFor="w-l">Layer <span className="mono">{layer ?? "all"}</span></label>
+              <input id="w-l" type="range" min={0} max={L} value={layer ?? 0} onChange={(e) => setLayer(+e.target.value || null)} />
+            </>
+          )}
+        </div>
+        {useLoo ? (
+          <div className="bars loo">
+            {top.map((e, i) => (
+              <div key={i} className={e.delta > 0 ? "win" : ""}>
+                <span className="tk">{e.text.trim() || "␣"}</span>
+                <span className="tr"><div style={{ width: `${Math.min(100, Math.abs(e.delta) * 100).toFixed(1)}%`, background: e.delta > 0 ? "var(--acc)" : "var(--c-user)" }} /></span>
+                <span className="pv">{pct(prob(ab!.logprob))} → {pct(e.without)}</span>
+              </div>
+            ))}
+          </div>
+        ) : null}
+        <p className="note" style={{ marginTop: useLoo ? 10 : 0 }}>
+          {useLoo
+            ? `Each word was deleted in turn and the model re-run. Pink words made “${showToken(chosen).trim()}” more likely; blue words made it less likely. Bars show the change.`
+            : !ab
+              ? "The deeper word-by-word test was run for the dotted tokens only. Attention is available for every token."
+              : "Highlighted: the places the model's attention went most while writing this token. Attention shows where information can flow, not proof of why."}
+        </p>
+        <HeatDoc trace={trace} call={p.call} ci={p.ci} step={p.step} heat={heat} />
+      </Panel>
+    </>
+  );
+}
+
+/* ---- what if -------------------------------------------------------------------------------- */
+
+function forecastOf(trace: Trace): Record<string, unknown> | undefined {
+  const req = callsOfTurn(trace, 1).toolRequest;
+  const tc = req && toolCallsOf(trace, req.id)[0];
+  const tr = tc && toolResultOf(trace, tc.id);
+  return tr?.content as Record<string, unknown> | undefined;
+}
+
+export function WhatIfScene({ trace }: { trace: Trace }) {
+  const { data: variants, error } = useAsync(() => loadVariants(trace), [trace.id]);
+  if (!variants) return <Loading error={error} />;
+  const rain = (t: Trace) => parseFloat(String(forecastOf(t)?.chance_of_rain ?? "0"));
+  const all = [trace, ...variants].sort((a, b) => rain(a) - rain(b));
+  return (
+    <div className="whatif">
+      {all.map((t) => {
+        const f = forecastOf(t) ?? {};
+        const ans = callsOfTurn(t, 1).answer;
+        const first = ans?.output.steps?.[0];
+        return (
+          <Panel key={t.id} className={t.variant ? "" : "orig"} title={`${String(f.chance_of_rain ?? "?")} chance of rain`} note={t.variant ? "what if" : "what really happened"}>
+            <p className="cond">{String(f.condition ?? "")}</p>
+            <div className="bub a" style={{ maxWidth: "100%" }}>{ans?.output.text}</div>
+            {first && (
+              <>
+                <p className="note" style={{ margin: "12px 0 6px" }}>First word, top guesses</p>
+                <ProbBars cands={altsAsProbs(first.top ?? [])} winner={first.token.text} n={4} />
+              </>
+            )}
+          </Panel>
+        );
+      })}
+    </div>
+  );
+}
+
+export { modelCalls };

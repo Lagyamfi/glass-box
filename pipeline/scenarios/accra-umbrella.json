@@ -11,10 +11,19 @@
         "parameters": {
           "type": "object",
           "properties": {
-            "city": {"type": "string", "description": "City name, e.g. Accra"},
-            "date": {"type": "string", "description": "Date in YYYY-MM-DD format"}
+            "city": {
+              "type": "string",
+              "description": "City name, e.g. Accra"
+            },
+            "date": {
+              "type": "string",
+              "description": "Date in YYYY-MM-DD format"
+            }
           },
-          "required": ["city", "date"]
+          "required": [
+            "city",
+            "date"
+          ]
         }
       }
     ]
@@ -27,15 +36,81 @@
     "get_weather_forecast": {
       "key": "city",
       "results": {
-        "accra": {"city": "Accra", "date": "2026-12-14", "condition": "Hazy sunshine (Harmattan dust)", "chance_of_rain": "5%", "high_c": 32, "low_c": 24},
-        "kumasi": {"city": "Kumasi", "date": "2026-12-14", "condition": "Partly cloudy, afternoon showers possible", "chance_of_rain": "40%", "high_c": 31, "low_c": 21}
+        "accra": {
+          "city": "Accra",
+          "date": "2026-12-14",
+          "condition": "Hazy sunshine (Harmattan dust)",
+          "chance_of_rain": "5%",
+          "high_c": 32,
+          "low_c": 24
+        },
+        "kumasi": {
+          "city": "Kumasi",
+          "date": "2026-12-14",
+          "condition": "Partly cloudy, afternoon showers possible",
+          "chance_of_rain": "40%",
+          "high_c": 31,
+          "low_c": 21
+        }
       },
-      "default": {"error": "city not found"}
+      "default": {
+        "error": "city not found"
+      }
     }
   },
-  "samples": {"turn": 1, "after_tool": true, "temperatures": [0.3, 1.0, 1.8], "seeds": [1, 2, 3], "max_tokens": 45},
+  "samples": {
+    "turn": 1,
+    "after_tool": true,
+    "temperatures": [
+      0.3,
+      1.0,
+      1.8
+    ],
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "max_tokens": 45
+  },
   "notes": [
     "The weather results are made up for this demo.",
     "The hidden instructions were written for this demo; real apps use far longer ones."
+  ],
+  "variants": [
+    {
+      "key": "rain-40",
+      "change": "The forecast says a 40% chance of rain instead of 5%",
+      "turns": 1,
+      "mock_overrides": {
+        "get_weather_forecast": {
+          "accra": {
+            "city": "Accra",
+            "date": "2026-12-14",
+            "condition": "Cloudy, scattered showers possible",
+            "chance_of_rain": "40%",
+            "high_c": 32,
+            "low_c": 24
+          }
+        }
+      }
+    },
+    {
+      "key": "rain-90",
+      "change": "The forecast says a 90% chance of rain instead of 5%",
+      "turns": 1,
+      "mock_overrides": {
+        "get_weather_forecast": {
+          "accra": {
+            "city": "Accra",
+            "date": "2026-12-14",
+            "condition": "Heavy rain and thunderstorms",
+            "chance_of_rain": "90%",
+            "high_c": 32,
+            "low_c": 24
+          }
+        }
+      }
+    }
   ]
 }

@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 
 from . import __version__
 from .adapters import adapter_for, label_tokens
-from .trace import (Alternative, AssistantMessage, Harness, ModelCall, ModelInfo, ModelInput, ModelOutput,
+from .trace import (Alternative, AssistantMessage, Variant, Harness, ModelCall, ModelInfo, ModelInput, ModelOutput,
                     Provenance, Sample, Sampling, Step, Timing, Token, ToolCall, ToolDef, ToolResult, Trace,
                     UserMessage)
 
@@ -154,6 +154,7 @@ class Recorder:
 
         return Trace(
             id=scenario["id"], title=scenario["title"], fidelity=1,
+            variant=Variant(**scenario["variant"]) if scenario.get("variant") else None,
             provenance=Provenance(kind="recorded", source=f"glassbox-recorder {__version__}", created=now_iso(),
                                   notes=scenario.get("notes", [])),
             model=self.model_info(),
@@ -175,14 +176,34 @@ class Recorder:
         return out
 
 
+def apply_variant(scenario: dict, key: str) -> dict:
+    """A copy of the scenario with one variant's tool results swapped in (and its turns, if limited)."""
+    v = next((v for v in scenario.get("variants", []) if v["key"] == key), None)
+    if v is None:
+        raise SystemExit(f"no variant {key!r} in scenario {scenario['id']}")
+    out = json.loads(json.dumps(scenario))
+    for tool, results in v.get("mock_overrides", {}).items():
+        out["mock_tools"][tool]["results"].update(results)
+    if v.get("turns"):
+        out["turns"] = out["turns"][: v["turns"]]
+    out.pop("samples", None)
+    out.pop("variants", None)
+    out["id"] = f"{scenario['id']}--{key}"
+    out["variant"] = {"of": scenario["id"], "change": v["change"], "key": key}
+    return out
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("scenario", type=pathlib.Path)
     ap.add_argument("--model", default="Qwen/Qwen2.5-1.5B-Instruct")
     ap.add_argument("--dtype", default="fp32", choices=["fp32", "bf16"])
     ap.add_argument("--out", type=pathlib.Path, required=True)
+    ap.add_argument("--variant", help="record a what-if variant declared in the scenario, by key")
     a = ap.parse_args(argv)
     scenario = json.loads(a.scenario.read_text())
+    if a.variant:
+        scenario = apply_variant(scenario, a.variant)
     trace = Recorder(a.model, a.dtype).run(scenario)
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(trace.model_dump_json(by_alias=True, exclude_none=True))

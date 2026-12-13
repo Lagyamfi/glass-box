@@ -1,0 +1,12 @@
+{
+  "traces": [
+    {
+      "id": "accra-umbrella",
+      "title": "Will it rain in Accra tomorrow?",
+      "path": "accra-umbrella.json",
+      "fidelity": 1,
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "attachments": []
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-/* Generated from schema/trace.schema.json by json-schema-to-typescript. Do not edit; run npm run types. */
+/* Generated from schema/trace.schema.json. Do not edit; run npm run types. */
 
 export interface Trace {
   schema?: "glassbox-trace/0.1";
@@ -12,6 +12,8 @@ export interface Trace {
   model: ModelInfo;
   harness: Harness;
   events: (UserMessage | ModelCall | ToolCall | ToolResult | AssistantMessage | ContextEvent)[];
+  attachments?: Attachment[];
+  variant?: Variant | null;
 }
 export interface Provenance {
   kind: "recorded" | "live" | "imported";
@@ -178,4 +180,32 @@ export interface ContextEvent {
   tokens_before?: number | null;
   tokens_after?: number | null;
   note?: string | null;
+}
+/**
+ * A sidecar file with more detail, loaded only when needed (e.g. model internals).
+ */
+export interface Attachment {
+  kind: "internals";
+  /**
+   * Path relative to the trace file.
+   */
+  path: string;
+  description?: string | null;
+}
+/**
+ * This trace is a what-if copy of another, with one thing changed.
+ */
+export interface Variant {
+  /**
+   * Id of the original trace.
+   */
+  of: string;
+  /**
+   * What was changed, in plain words.
+   */
+  change: string;
+  /**
+   * Short machine key for the change, e.g. 'rain-90'.
+   */
+  key: string;
 }
