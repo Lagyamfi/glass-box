@@ -1,0 +1,26 @@
+name: Engine image
+
+# Builds the engine's HTTP container and pushes it to GitHub's registry, for any GPU host.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["engine-v*"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/cluster/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/lagyamfi/glass-box-engine:${{ github.sha }}
+            ghcr.io/lagyamfi/glass-box-engine:latest
