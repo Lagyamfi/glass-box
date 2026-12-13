@@ -53,3 +53,14 @@
 [poem] decision_ok=True args_ok=True first=[('Rain', 0.3357), ('Soft', 0.1224)]
 {"model": "Qwen/Qwen3.5-2B", "dtype": "fp32", "params_m": 1882, "layers": 24, "heads": 8, "layer_types": ["full_attention", "linear_attention"], "vocab": 248320, "context": 262144, "load_s": 14.3, "tok_per_s": 3.75, "decision_acc": 0.9, "args_acc": 0.7}
 === Qwen/Qwen3-4B
+[accra_umbrella] decision_ok=True args_ok=True first=[('<tool_call>', 0.9698), ('I', 0.0293)]
+[london_jacket] decision_ok=True args_ok=False first=[('<tool_call>', 0.9937), ('I', 0.0052)]
+[kumasi_today] decision_ok=True args_ok=True first=[('<tool_call>', 0.9382), ('I', 0.06)]
+[lagos_weekend] decision_ok=True args_ok=False first=[('<tool_call>', 0.9735), ('I', 0.0259)]
+[tamale_umbrella] decision_ok=True args_ok=True first=[('<tool_call>', 0.5561), ('I', 0.4331)]
+[accra_fahrenheit] decision_ok=True args_ok=True first=[('<tool_call>', 0.9994), ('I', 0.0004)]
+[compare_two] decision_ok=True args_ok=True first=[('<tool_call>', 0.9995), ('I', 0.0003)]
+[twi_rain] decision_ok=False args_ok=False first=[('Ns', 0.5949), ('N', 0.2189)]
+[capital] decision_ok=True args_ok=True first=[('The', 1.0), ('A', 0.0)]
+[poem] decision_ok=True args_ok=True first=[('Rain', 1.0), (' Rain', 0.0)]
+{"model": "Qwen/Qwen3-4B", "dtype": "bf16", "params_m": 4022, "layers": 36, "heads": 32, "layer_types": ["full_attention"], "vocab": 151936, "context": 40960, "load_s": 19.2, "tok_per_s": 4.01, "decision_acc": 0.9, "args_acc": 0.7}

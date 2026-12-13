@@ -1,6 +1,6 @@
 # Spike: model choice (and what it means for hosting)
 
-Status: in progress (13 Dec 2026). Code: `pipeline/spikes/model_choice/`.
+Status: done (13 Dec 2026). Code: `pipeline/spikes/model_choice/`.
 
 ## Question
 
@@ -60,4 +60,48 @@ The eval below measures raw model behaviour (greedy, no penalty) so models are c
 
 ## Eval: tool use and internals
 
-_Results pending._
+Ten prompts (`eval.py`): six single-city weather questions with different date phrasings, one
+two-city comparison, one Twi question (unverified translation), and two that need no tool.
+Greedy decoding, no repetition penalty, CPU (4 vCPU). "Args" means the city and date were right.
+
+| Model | Tool decisions | Args right | Speed (CPU) | Architecture | Transcoders |
+|---|---|---|---|---|---|
+| Qwen2.5-1.5B (v1) | 6/10 | 5/10 | 5.0 tok/s | standard, 28 layers | no |
+| Qwen3-0.6B | 5/10 | 4/10 | 9.8 tok/s | standard, 28 layers | yes |
+| Qwen3-1.7B | 3/10 | 3/10 | 4.0 tok/s | standard, 28 layers | yes |
+| Qwen3.5-0.8B | 6/10 | 5/10 | 7.0 tok/s | hybrid, 24 layers | community |
+| Qwen3.5-2B | 9/10 | 7/10 | 3.8 tok/s | hybrid, 24 layers | community |
+| **Qwen3-4B** (bf16) | **9/10** | **7/10** | 4.0 tok/s | standard, 36 layers | yes |
+
+No model handled the Twi question (all answered or echoed rather than calling the tool); the
+translation needs checking before reading anything into that.
+
+Answers to the Accra question after receiving the 5% forecast:
+- Qwen2.5-1.5B: "...The chance of rain is only 5%, so you don't need to carry an umbrella."
+- Qwen3-4B: "There is a 5% chance of rain in Accra tomorrow, so it's unlikely to rain..."
+- Qwen3.5-2B: "...mostly sunny with a very low chance of rain, so you probably don't need to carry an umbrella."
+- **Qwen3.5-0.8B: "It will rain in Accra tomorrow, so you should definitely carry an umbrella."**
+  A real case of a model contradicting the tool result it was just given.
+- Qwen3-0.6B: invented "a chance of light rain" and the wrong date. Qwen3-1.7B never finished the
+  loop ("Let me see...").
+
+Logit lens on the first word of the Accra answer (top guess at every 4th layer):
+- Qwen2.5-1.5B: `\n, <<<<, s, s, s, There, Yes, According` and settles at layer 25 of 28.
+  The middle layers lean towards "Yes" before the last layers switch to "According". This is the
+  "watch the answer form" moment the inside-the-model view needs.
+- Qwen3-4B: middle layers show Chinese and other non-English tokens before "The/There", the known
+  pattern of multilingual models' intermediate layers. Honest, but needs explaining.
+- Qwen3.5 models: similar, settling only in the last 2 layers.
+
+## Recommendation
+
+1. **Build Phase 1 on Qwen2.5-1.5B** (decided 13 Dec): the showcase story works on it, the data
+   exists, it is a standard transformer, and its logit lens tells a clear story.
+2. **Keep the model behind an adapter** so swapping is a config change plus re-recording.
+3. **Qwen3-4B is the leading candidate for live mode and circuit tracing**: as reliable as the best
+   model tested, standard architecture, open transcoders, Apache 2.0. It needs a GPU for a pleasant
+   live speed (4 tok/s on CPU).
+4. Revisit when Phase 2 (circuit tracing) and Phase 4 (live mode) start.
+
+Material for the site from this spike: the repetition-penalty effect on tool use, the Qwen3.5-0.8B
+contradiction, and the "Yes" in Qwen2.5's middle layers.

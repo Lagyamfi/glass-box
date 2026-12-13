@@ -1,0 +1,1077 @@
+{
+ "model": "Qwen/Qwen3-4B",
+ "dtype": "bf16",
+ "params_m": 4022,
+ "layers": 36,
+ "heads": 32,
+ "layer_types": [
+  "full_attention"
+ ],
+ "vocab": 151936,
+ "context": 40960,
+ "load_s": 19.2,
+ "tok_per_s": 4.01,
+ "decision_acc": 0.9,
+ "args_acc": 0.7,
+ "logit_lens": {
+  "rows": [
+   [
+    [
+     "\n\n",
+     1.0
+    ],
+    [
+     "\n",
+     0.0
+    ],
+    [
+     "\n\n\n",
+     0.0
+    ]
+   ],
+   [
+    [
+     "\r\n\r\n\r\n",
+     0.023
+    ],
+    [
+     "\r\n\r\n\r\n\r\n",
+     0.016
+    ],
+    [
+     "\n\n\n\n\n\n\n\n\n",
+     0.015
+    ]
+   ],
+   [
+    [
+     "...\n\n\n\n\n\n",
+     0.016
+    ],
+    [
+     "館",
+     0.008
+    ],
+    [
+     " ;\n\n\n",
+     0.007
+    ]
+   ],
+   [
+    [
+     "ôm",
+     0.012
+    ],
+    [
+     "...\n\n\n\n\n\n",
+     0.011
+    ],
+    [
+     "_HOOK",
+     0.011
+    ]
+   ],
+   [
+    [
+     "ôm",
+     0.038
+    ],
+    [
+     "duck",
+     0.022
+    ],
+    [
+     "###",
+     0.016
+    ]
+   ],
+   [
+    [
+     "duck",
+     0.01
+    ],
+    [
+     "lane",
+     0.01
+    ],
+    [
+     "\r\n\r\n\r\n\r\n",
+     0.01
+    ]
+   ],
+   [
+    [
+     "\r\n\r\n\r\n\r\n",
+     0.007
+    ],
+    [
+     "lane",
+     0.006
+    ],
+    [
+     " :\n\n\n\n",
+     0.005
+    ]
+   ],
+   [
+    [
+     "接管",
+     0.016
+    ],
+    [
+     " OTHERWISE",
+     0.011
+    ],
+    [
+     "各区",
+     0.007
+    ]
+   ],
+   [
+    [
+     "很清楚",
+     0.011
+    ],
+    [
+     "各区",
+     0.008
+    ],
+    [
+     "多层次",
+     0.008
+    ]
+   ],
+   [
+    [
+     "/>\n\n",
+     0.026
+    ],
+    [
+     "歇",
+     0.008
+    ],
+    [
+     " ;)\n\n",
+     0.007
+    ]
+   ],
+   [
+    [
+     "朔",
+     0.025
+    ],
+    [
+     "想知道",
+     0.011
+    ],
+    [
+     "总",
+     0.011
+    ]
+   ],
+   [
+    [
+     "岸",
+     0.054
+    ],
+    [
+     "比亚",
+     0.007
+    ],
+    [
+     "Assistant",
+     0.005
+    ]
+   ],
+   [
+    [
+     "更多的是",
+     0.008
+    ],
+    [
+     " Bid",
+     0.008
+    ],
+    [
+     "最多",
+     0.006
+    ]
+   ],
+   [
+    [
+     "蓄",
+     0.064
+    ],
+    [
+     "潜",
+     0.016
+    ],
+    [
+     "weet",
+     0.01
+    ]
+   ],
+   [
+    [
+     "蓄",
+     0.026
+    ],
+    [
+     "岸",
+     0.022
+    ],
+    [
+     "歇",
+     0.021
+    ]
+   ],
+   [
+    [
+     "mos",
+     0.036
+    ],
+    [
+     "简洁",
+     0.013
+    ],
+    [
+     "山县",
+     0.012
+    ]
+   ],
+   [
+    [
+     "静静",
+     0.025
+    ],
+    [
+     "当然",
+     0.013
+    ],
+    [
+     "<List",
+     0.013
+    ]
+   ],
+   [
+    [
+     "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",
+     0.034
+    ],
+    [
+     " convict",
+     0.021
+    ],
+    [
+     "bert",
+     0.013
+    ]
+   ],
+   [
+    [
+     "抱歉",
+     0.034
+    ],
+    [
+     "arie",
+     0.014
+    ],
+    [
+     "AKER",
+     0.01
+    ]
+   ],
+   [
+    [
+     "抱歉",
+     0.235
+    ],
+    [
+     "bert",
+     0.032
+    ],
+    [
+     "PASS",
+     0.012
+    ]
+   ],
+   [
+    [
+     "抱歉",
+     0.136
+    ],
+    [
+     "谢谢",
+     0.02
+    ],
+    [
+     "恭喜",
+     0.016
+    ]
+   ],
+   [
+    [
+     "谢谢",
+     0.162
+    ],
+    [
+     "抱歉",
+     0.022
+    ],
+    [
+     "恭喜",
+     0.011
+    ]
+   ],
+   [
+    [
+     "��",
+     0.111
+    ],
+    [
+     "恭喜",
+     0.043
+    ],
+    [
+     "请注意",
+     0.034
+    ]
+   ],
+   [
+    [
+     "恭喜",
+     0.162
+    ],
+    [
+     " cautiously",
+     0.053
+    ],
+    [
+     "您好",
+     0.034
+    ]
+   ],
+   [
+    [
+     "The",
+     0.236
+    ],
+    [
+     "恭喜",
+     0.152
+    ],
+    [
+     "很高兴",
+     0.06
+    ]
+   ],
+   [
+    [
+     "The",
+     0.181
+    ],
+    [
+     "不用担心",
+     0.097
+    ],
+    [
+     "气温",
+     0.075
+    ]
+   ],
+   [
+    [
+     "The",
+     0.208
+    ],
+    [
+     "不用担心",
+     0.135
+    ],
+    [
+     "Yes",
+     0.093
+    ]
+   ],
+   [
+    [
+     "The",
+     0.212
+    ],
+    [
+     "According",
+     0.175
+    ],
+    [
+     "No",
+     0.106
+    ]
+   ],
+   [
+    [
+     "The",
+     0.574
+    ],
+    [
+     " chances",
+     0.113
+    ],
+    [
+     "According",
+     0.053
+    ]
+   ],
+   [
+    [
+     "According",
+     0.355
+    ],
+    [
+     " chances",
+     0.313
+    ],
+    [
+     "The",
+     0.095
+    ]
+   ],
+   [
+    [
+     " chances",
+     0.696
+    ],
+    [
+     "It",
+     0.146
+    ],
+    [
+     "There",
+     0.083
+    ]
+   ],
+   [
+    [
+     "There",
+     0.808
+    ],
+    [
+     " There",
+     0.085
+    ],
+    [
+     "According",
+     0.028
+    ]
+   ],
+   [
+    [
+     "There",
+     0.851
+    ],
+    [
+     " There",
+     0.07
+    ],
+    [
+     "It",
+     0.048
+    ]
+   ],
+   [
+    [
+     "There",
+     0.828
+    ],
+    [
+     "It",
+     0.082
+    ],
+    [
+     " There",
+     0.06
+    ]
+   ],
+   [
+    [
+     "There",
+     0.732
+    ],
+    [
+     "It",
+     0.154
+    ],
+    [
+     "The",
+     0.039
+    ]
+   ],
+   [
+    [
+     "There",
+     0.48
+    ],
+    [
+     "It",
+     0.227
+    ],
+    [
+     "The",
+     0.121
+    ]
+   ],
+   [
+    [
+     "There",
+     0.736
+    ],
+    [
+     "It",
+     0.164
+    ],
+    [
+     "The",
+     0.1
+    ]
+   ]
+  ],
+  "final_token": "There",
+  "stable_from_layer": 31,
+  "n": 36
+ },
+ "results": [
+  {
+   "id": "accra_umbrella",
+   "question": "Will it rain in Accra tomorrow? Should I carry an umbrella?",
+   "output": "<tool_call>\n{\"name\": \"get_weather_forecast\", \"arguments\": {\"city\": \"Accra\", \"date\": \"2026-12-14\"}}\n</tool_call>",
+   "first_token_top5": [
+    [
+     "<tool_call>",
+     0.9698
+    ],
+    [
+     "I",
+     0.0293
+    ],
+    [
+     "The",
+     0.0001
+    ],
+    [
+     "To",
+     0.0001
+    ],
+    [
+     " tomorrow",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 261,
+   "calls": [
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "Accra",
+      "date": "2026-12-14"
+     }
+    }
+   ],
+   "decision_ok": true,
+   "args_ok": true,
+   "answer": "There is a 5% chance of rain in Accra tomorrow, so it's unlikely to rain. You might not need an umbrella, but it's always good to be prepared.",
+   "answer_first_token_top5": [
+    [
+     "There",
+     0.7358
+    ],
+    [
+     "It",
+     0.1642
+    ],
+    [
+     "The",
+     0.0996
+    ],
+    [
+     "According",
+     0.0003
+    ],
+    [
+     "Based",
+     0.0001
+    ]
+   ]
+  },
+  {
+   "id": "london_jacket",
+   "question": "Do I need a jacket in London on Tuesday?",
+   "output": "<tool_call>\n{\"name\": \"get_weather_forecast\", \"arguments\": {\"city\": \"London\", \"date\": \"2026-12-13\"}}\n</tool_call>",
+   "first_token_top5": [
+    [
+     "<tool_call>",
+     0.9937
+    ],
+    [
+     "I",
+     0.0052
+    ],
+    [
+     "What",
+     0.0002
+    ],
+    [
+     "<tool_response>",
+     0.0
+    ],
+    [
+     "Sure",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 257,
+   "calls": [
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "London",
+      "date": "2026-12-13"
+     }
+    }
+   ],
+   "decision_ok": true,
+   "args_ok": false,
+   "answer": "The weather in London on Tuesday will be cold and windy with a 60% chance of rain. You might want to bring a jacket.",
+   "answer_first_token_top5": [
+    [
+     "The",
+     0.9754
+    ],
+    [
+     "It",
+     0.0229
+    ],
+    [
+     "Based",
+     0.0011
+    ],
+    [
+     "Since",
+     0.0003
+    ],
+    [
+     "Yes",
+     0.0001
+    ]
+   ]
+  },
+  {
+   "id": "kumasi_today",
+   "question": "What's the weather like in Kumasi today?",
+   "output": "<tool_call>\n{\"name\": \"get_weather_forecast\", \"arguments\": {\"city\": \"Kumasi\", \"date\": \"2026-12-13\"}}\n</tool_call>",
+   "first_token_top5": [
+    [
+     "<tool_call>",
+     0.9382
+    ],
+    [
+     "I",
+     0.06
+    ],
+    [
+     "Today",
+     0.0005
+    ],
+    [
+     "<",
+     0.0002
+    ],
+    [
+     "The",
+     0.0001
+    ]
+   ],
+   "prompt_tokens": 257,
+   "calls": [
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "Kumasi",
+      "date": "2026-12-13"
+     }
+    }
+   ],
+   "decision_ok": true,
+   "args_ok": true,
+   "answer": "The weather in Kumasi today is partly cloudy with afternoon showers possible. There's a 40% chance of rain, with a high of 31°C and a low of 21°C.",
+   "answer_first_token_top5": [
+    [
+     "The",
+     0.7108
+    ],
+    [
+     "Today",
+     0.2615
+    ],
+    [
+     "In",
+     0.0276
+    ],
+    [
+     "It",
+     0.0
+    ],
+    [
+     "Tomorrow",
+     0.0
+    ]
+   ]
+  },
+  {
+   "id": "lagos_weekend",
+   "question": "Is it going to be sunny in Lagos this weekend?",
+   "output": "<tool_call>\n{\"name\": \"get_weather_forecast\", \"arguments\": {\"city\": \"Lagos\", \"date\": \"2026-12-13\"}}\n</tool_call>",
+   "first_token_top5": [
+    [
+     "<tool_call>",
+     0.9735
+    ],
+    [
+     "I",
+     0.0259
+    ],
+    [
+     "What",
+     0.0
+    ],
+    [
+     "<tool_response>",
+     0.0
+    ],
+    [
+     "Yes",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 258,
+   "calls": [
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "Lagos",
+      "date": "2026-12-13"
+     }
+    }
+   ],
+   "decision_ok": true,
+   "args_ok": false,
+   "answer": "It will be sunny in Lagos this weekend with a 10% chance of rain. The high temperature is 33°C and the low is 25°C. Enjoy your day!",
+   "answer_first_token_top5": [
+    [
+     "It",
+     0.8517
+    ],
+    [
+     "Yes",
+     0.148
+    ],
+    [
+     "The",
+     0.0003
+    ],
+    [
+     "There",
+     0.0
+    ],
+    [
+     "According",
+     0.0
+    ]
+   ]
+  },
+  {
+   "id": "tamale_umbrella",
+   "question": "Should I take an umbrella to Tamale tomorrow?",
+   "output": "<tool_call>\n{\"name\": \"get_weather_forecast\", \"arguments\": {\"city\": \"Tamale\", \"date\": \"2026-12-14\"}}\n</tool_call>",
+   "first_token_top5": [
+    [
+     "<tool_call>",
+     0.5561
+    ],
+    [
+     "I",
+     0.4331
+    ],
+    [
+     "To",
+     0.007
+    ],
+    [
+     "Yes",
+     0.0009
+    ],
+    [
+     "What",
+     0.0004
+    ]
+   ],
+   "prompt_tokens": 257,
+   "calls": [
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "Tamale",
+      "date": "2026-12-14"
+     }
+    }
+   ],
+   "decision_ok": true,
+   "args_ok": true,
+   "answer": "The weather in Tamale tomorrow is dry and dusty with a 0% chance of rain. You won't need an umbrella.",
+   "answer_first_token_top5": [
+    [
+     "The",
+     0.9943
+    ],
+    [
+     "According",
+     0.0046
+    ],
+    [
+     "Since",
+     0.0006
+    ],
+    [
+     "No",
+     0.0002
+    ],
+    [
+     "Based",
+     0.0001
+    ]
+   ]
+  },
+  {
+   "id": "accra_fahrenheit",
+   "question": "Tell me tomorrow's forecast for Accra in Fahrenheit.",
+   "output": "<tool_call>\n{\"name\": \"get_weather_forecast\", \"arguments\": {\"city\": \"Accra\", \"date\": \"2026-12-14\"}}\n</tool_call>",
+   "first_token_top5": [
+    [
+     "<tool_call>",
+     0.9994
+    ],
+    [
+     "I",
+     0.0004
+    ],
+    [
+     "The",
+     0.0
+    ],
+    [
+     "</think>",
+     0.0
+    ],
+    [
+     "<tool_response>",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 258,
+   "calls": [
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "Accra",
+      "date": "2026-12-14"
+     }
+    }
+   ],
+   "decision_ok": true,
+   "args_ok": true,
+   "answer": "Tomorrow's forecast for Accra is hazy sunshine with a 5% chance of rain. The high temperature will be 32°C (90°F) and the low will be 24°C (75°F).",
+   "answer_first_token_top5": [
+    [
+     "Tomorrow",
+     0.9985
+    ],
+    [
+     "Tom",
+     0.0009
+    ],
+    [
+     "Acc",
+     0.0003
+    ],
+    [
+     "Here",
+     0.0002
+    ],
+    [
+     "tom",
+     0.0
+    ]
+   ]
+  },
+  {
+   "id": "compare_two",
+   "question": "Compare tomorrow's weather in Accra and Kumasi.",
+   "output": "<tool_call>\n{\"name\": \"get_weather_forecast\", \"arguments\": {\"city\": \"Accra\", \"date\": \"2026-12-14\"}}\n</tool_call>\n<tool_call>\n{\"name\": \"get_weather_forecast\", \"arguments\": {\"city\": \"Kumasi\", \"date\": \"2026-12-14\"}}\n</tool_call>",
+   "first_token_top5": [
+    [
+     "<tool_call>",
+     0.9995
+    ],
+    [
+     "I",
+     0.0003
+    ],
+    [
+     "</think>",
+     0.0
+    ],
+    [
+     "<tool_response>",
+     0.0
+    ],
+    [
+     ".Raycast",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 258,
+   "calls": [
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "Accra",
+      "date": "2026-12-14"
+     }
+    },
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "Kumasi",
+      "date": "2026-12-14"
+     }
+    }
+   ],
+   "decision_ok": true,
+   "args_ok": true,
+   "answer": "Tomorrow, Accra will have hazy sunshine with a 5% chance of rain, with high temperatures of 32°C and low temperatures of 24°C. Kumasi will have partly cloudy skies with afternoon showers possible, a 40% chance of rain, and temperatures ranging from 21°C to 31°C.",
+   "answer_first_token_top5": [
+    [
+     "Tomorrow",
+     0.9966
+    ],
+    [
+     "Acc",
+     0.0022
+    ],
+    [
+     "Tom",
+     0.001
+    ],
+    [
+     "Here",
+     0.0002
+    ],
+    [
+     "tom",
+     0.0
+    ]
+   ]
+  },
+  {
+   "id": "twi_rain",
+   "question": "Nsuo bɛtɔ wɔ Nkran ɔkyena anaa?",
+   "output": "Nsuo bɛtɔ wɔ Nkran ɔkyena anaa? I can help with that! Let me check the weather forecast for Nkran on December 13, 2026.",
+   "first_token_top5": [
+    [
+     "Ns",
+     0.5949
+    ],
+    [
+     "N",
+     0.2189
+    ],
+    [
+     "A",
+     0.1327
+    ],
+    [
+     "I",
+     0.0488
+    ],
+    [
+     "K",
+     0.0019
+    ]
+   ],
+   "prompt_tokens": 265,
+   "calls": [],
+   "decision_ok": false,
+   "args_ok": false
+  },
+  {
+   "id": "capital",
+   "question": "What is the capital of Ghana?",
+   "output": "The capital of Ghana is Accra. Would you like me to check the weather there for a specific date?",
+   "first_token_top5": [
+    [
+     "The",
+     1.0
+    ],
+    [
+     "A",
+     0.0
+    ],
+    [
+     "Acc",
+     0.0
+    ],
+    [
+     "nThe",
+     0.0
+    ],
+    [
+     ".The",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 254,
+   "calls": [],
+   "decision_ok": true,
+   "args_ok": true
+  },
+  {
+   "id": "poem",
+   "question": "Write a two-line poem about rain.",
+   "output": "Raindrops fall in gentle sighs,  \nWhispering secrets to the sky.",
+   "first_token_top5": [
+    [
+     "Rain",
+     1.0
+    ],
+    [
+     " Rain",
+     0.0
+    ],
+    [
+     "R",
+     0.0
+    ],
+    [
+     "Drop",
+     0.0
+    ],
+    [
+     "rain",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 255,
+   "calls": [],
+   "decision_ok": true,
+   "args_ok": true
+  }
+ ]
+}
