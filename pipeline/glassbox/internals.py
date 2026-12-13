@@ -67,13 +67,14 @@ def find_step(call: ModelCall, spec: str) -> int:
 
 
 class Lens:
-    def __init__(self, model_id: str):
+    def __init__(self, model_id: str, dtype: str = "fp32"):
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         self.torch = torch
         self.tok = AutoTokenizer.from_pretrained(model_id)
-        self.model = AutoModelForCausalLM.from_pretrained(model_id, dtype=torch.float32, attn_implementation="eager")
+        self.model = AutoModelForCausalLM.from_pretrained(
+            model_id, dtype=torch.bfloat16 if dtype == "bf16" else torch.float32, attn_implementation="eager")
         self.model.eval()
         inner = self.model.model
         self.norm = inner.norm
@@ -104,7 +105,7 @@ class Lens:
             per_layer = []
             stack = []
             for a in out.attentions:  # [1, heads, seq, seq]
-                w = a[0, :, p, : p + 1].mean(0).clone()
+                w = a[0, :, p, : p + 1].float().mean(0).clone()
                 w[0] = 0.0
                 stack.append(w)
                 tv, ti = torch.topk(w, min(ATTN_K, w.numel()))
@@ -148,11 +149,12 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("trace", type=pathlib.Path)
     ap.add_argument("--focus", action="append", default=[], help="CALL@INDEX or CALL@TEXT, e.g. m2@don")
     ap.add_argument("--out", type=pathlib.Path, help="default: <trace>.internals.json next to the trace")
+    ap.add_argument("--dtype", default="fp32", choices=["fp32", "bf16"])
     a = ap.parse_args(argv)
     trace = Trace.model_validate_json(a.trace.read_text())
     out = a.out or a.trace.with_name(a.trace.stem + ".internals.json")
     calls = {e.id: e for e in trace.events if e.type == "model_call"}
-    lens = Lens(trace.model.id)
+    lens = Lens(trace.model.id, a.dtype)
 
     results = []
     for c in calls.values():

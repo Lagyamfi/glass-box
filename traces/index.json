@@ -1,11 +1,37 @@
 {
   "traces": [
     {
+      "id": "accra-umbrella--rain-40",
+      "title": "Will it rain in Accra tomorrow?",
+      "path": "accra-umbrella--rain-40.json",
+      "fidelity": 1,
+      "model": "Qwen/Qwen3-4B",
+      "variant": {
+        "of": "accra-umbrella",
+        "change": "The forecast says a 40% chance of rain instead of 5%",
+        "key": "rain-40"
+      },
+      "attachments": []
+    },
+    {
+      "id": "accra-umbrella--rain-90",
+      "title": "Will it rain in Accra tomorrow?",
+      "path": "accra-umbrella--rain-90.json",
+      "fidelity": 1,
+      "model": "Qwen/Qwen3-4B",
+      "variant": {
+        "of": "accra-umbrella",
+        "change": "The forecast says a 90% chance of rain instead of 5%",
+        "key": "rain-90"
+      },
+      "attachments": []
+    },
+    {
       "id": "accra-umbrella",
       "title": "Will it rain in Accra tomorrow?",
       "path": "accra-umbrella.json",
       "fidelity": 1,
-      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "model": "Qwen/Qwen3-4B",
       "attachments": []
     }
   ]
