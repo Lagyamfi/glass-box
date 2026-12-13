@@ -30,16 +30,14 @@ def now_iso() -> str:
 
 
 class Recorder:
-    def __init__(self, model_id: str, dtype: str = "fp32", max_new_tokens: int = 160):
-        import torch
-        from transformers import AutoModelForCausalLM, AutoTokenizer
+    def __init__(self, model_id: str, dtype: str = "fp32", max_new_tokens: int = 160, loaded=None):
+        from .model import load
 
-        self.torch = torch
+        lm = loaded or load(model_id, dtype, eager_attention=False)
+        self.torch = lm.torch
         self.model_id = model_id
-        self.tok = AutoTokenizer.from_pretrained(model_id)
-        self.model = AutoModelForCausalLM.from_pretrained(
-            model_id, dtype=torch.bfloat16 if dtype == "bf16" else torch.float32)
-        self.model.eval()
+        self.tok = lm.tok
+        self.model = lm.model
         self.adapter = adapter_for(model_id, self.tok)
         self.max_new = max_new_tokens
         self.end_ids = {i for i in [self.tok.eos_token_id, *[self.tok.convert_tokens_to_ids(s) for s in self.adapter.stop_strings]]
@@ -71,7 +69,7 @@ class Recorder:
     def generate(self, prompt: str, temperature: float | None = None, max_new: int | None = None):
         """Greedy (temperature None) or sampled generation, recording the top-k at every step."""
         torch = self.torch
-        ids = self.tok(prompt, return_tensors="pt", add_special_tokens=False)["input_ids"]
+        ids = self.tok(prompt, return_tensors="pt", add_special_tokens=False)["input_ids"].to(self.model.device)
         steps, chosen = [], []
         with torch.no_grad():
             out = self.model(ids, use_cache=True)
@@ -80,7 +78,7 @@ class Recorder:
             for _ in range(max_new or self.max_new):
                 logp = torch.log_softmax(logits.float(), -1)
                 if temperature:
-                    nxt = int(torch.multinomial(torch.softmax(logits.float() / temperature, -1), 1))
+                    nxt = int(torch.multinomial(torch.softmax(logits.float() / temperature, -1), 1).item())
                 else:
                     nxt = int(torch.argmax(logp))
                 top = torch.topk(logp, TOP_K)
@@ -94,7 +92,7 @@ class Recorder:
                     hit_end = True
                     break
                 chosen.append(nxt)
-                out = self.model(torch.tensor([[nxt]]), past_key_values=past, use_cache=True)
+                out = self.model(torch.tensor([[nxt]], device=self.model.device), past_key_values=past, use_cache=True)
                 past, logits = out.past_key_values, out.logits[0, -1]
         text = self.adapter.clean_output(self.tok.decode(chosen))
         return text, steps, hit_end

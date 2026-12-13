@@ -67,15 +67,13 @@ def find_step(call: ModelCall, spec: str) -> int:
 
 
 class Lens:
-    def __init__(self, model_id: str, dtype: str = "fp32"):
-        import torch
-        from transformers import AutoModelForCausalLM, AutoTokenizer
+    def __init__(self, model_id: str, dtype: str = "fp32", loaded=None):
+        from .model import load
 
-        self.torch = torch
-        self.tok = AutoTokenizer.from_pretrained(model_id)
-        self.model = AutoModelForCausalLM.from_pretrained(
-            model_id, dtype=torch.bfloat16 if dtype == "bf16" else torch.float32, attn_implementation="eager")
-        self.model.eval()
+        lm = loaded or load(model_id, dtype, eager_attention=True)
+        self.torch = lm.torch
+        self.tok = lm.tok
+        self.model = lm.model
         inner = self.model.model
         self.norm = inner.norm
         self.head = self.model.get_output_embeddings()
@@ -85,10 +83,10 @@ class Lens:
         ids_in = [t.id for t in call.input.tokens]
         gen = [s.token.id for s in call.output.steps]
         n_in = len(ids_in)
-        seq = torch.tensor([ids_in + gen[:-1]])
+        seq = torch.tensor([ids_in + gen[:-1]], device=self.model.device)
         with torch.no_grad():
             out = self.model(seq, output_hidden_states=True, output_attentions=True)
-        positions = torch.arange(n_in - 1, n_in - 1 + len(gen))
+        positions = torch.arange(n_in - 1, n_in - 1 + len(gen), device=self.model.device)
         hs = out.hidden_states  # L+1 tensors [1, seq, d]
         L = len(hs) - 1
         lens_by_layer = []
@@ -122,7 +120,7 @@ class Lens:
     def logprob(self, ids: list[int], target: int) -> float:
         torch = self.torch
         with torch.no_grad():
-            logits = self.model(torch.tensor([ids])).logits[0, -1]
+            logits = self.model(torch.tensor([ids], device=self.model.device)).logits[0, -1]
         return float(torch.log_softmax(logits.float(), -1)[target])
 
     def ablation(self, call: ModelCall, step: int) -> Ablation:
@@ -153,9 +151,15 @@ def main(argv: list[str] | None = None) -> None:
     a = ap.parse_args(argv)
     trace = Trace.model_validate_json(a.trace.read_text())
     out = a.out or a.trace.with_name(a.trace.stem + ".internals.json")
-    calls = {e.id: e for e in trace.events if e.type == "model_call"}
     lens = Lens(trace.model.id, a.dtype)
 
+    internals = compute(lens, trace, a.focus)
+    write(internals, trace, a.trace, out)
+
+
+def compute(lens: "Lens", trace: Trace, focus: list[str]) -> Internals:
+    """Logit lens and attention for every model call, plus leave-one-out for each focus step."""
+    calls = {e.id: e for e in trace.events if e.type == "model_call"}
     results = []
     for c in calls.values():
         t0 = time.time()
@@ -166,20 +170,25 @@ def main(argv: list[str] | None = None) -> None:
         results.append(ci)
 
     ablations = []
-    for spec in a.focus:
+    for spec in focus:
         cid, _, what = spec.partition("@")
         call = calls[cid]
         ablations.append(lens.ablation(call, find_step(call, what)))
 
-    internals = Internals(trace_id=trace.id, model_id=trace.model.id, lens_top_k=LENS_K, attention_top_k=ATTN_K,
-                          notes=NOTES, calls=results, ablations=ablations)
+    return Internals(trace_id=trace.id, model_id=trace.model.id, lens_top_k=LENS_K, attention_top_k=ATTN_K,
+                     notes=NOTES, calls=results, ablations=ablations)
+
+
+def write(internals: Internals, trace: Trace, trace_path: pathlib.Path, out: pathlib.Path) -> None:
+    """Save the sidecar and link it from the trace (which becomes fidelity 2)."""
+    a_trace = trace_path
     out.write_text(internals.model_dump_json(by_alias=True))
     rel = out.name
     trace.attachments = [x for x in trace.attachments if x.kind != "internals"] + [
         Attachment(kind="internals", path=rel, description="Logit lens, attention and leave-one-out for this run")]
     trace.fidelity = 2
-    a.trace.write_text(trace.model_dump_json(by_alias=True, exclude_none=True))
-    print(f"wrote {out} ({out.stat().st_size // 1024} KB) and linked it from {a.trace.name}", file=sys.stderr)
+    a_trace.write_text(trace.model_dump_json(by_alias=True, exclude_none=True))
+    print(f"wrote {out} ({out.stat().st_size // 1024} KB) and linked it from {a_trace.name}", file=sys.stderr)
 
 
 if __name__ == "__main__":
