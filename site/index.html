@@ -1,0 +1,360 @@
+<meta charset="utf-8">
+<title>Glass Box</title>
+<meta name="claude:search" content="An interactive step-by-step explainer that opens up what happens behind an AI chat assistant, following one real conversation about the weather. Each scene shows the hidden document sent to the model, the tokens, the model's real next-token probabilities, the tool-use loop, resending the conversation, and the context window. Has a Simple view for non-technical readers and an Under the hood view with raw prompts and API payloads. Like an annotated LLM visualiser or interactive transformer explainer.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Mono:wght@400;500&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, presentable in a talk
+   IDEA a glass box: the chat window beside the document the model actually reads, built up live
+   PICTURE per scene, the live mechanism: coloured document, token chips, probability bars, the tool loop, the window filling
+   COLOUR oxford blue band, white ground, magenta for anything the model writes, one hue per document part
+   TYPE Red Hat Display + Red Hat Text, Red Hat Mono for raw text
+   LAYOUT laptop: caption column left, big visual right; phone: caption, visual, controls stacked */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#070f26);--panel:light-dark(#f2f4f9,#0e1838);--ink:light-dark(#0b1f4b,#e9edf8);--mute:light-dark(#55607e,#9ba6c6);--line:light-dark(#dce1ec,#22305a);
+--band:#0b1f4b;--acc:light-dark(#e0115f,#ff4f86);
+--c-system:light-dark(#6b4fd8,#a996ff);--c-tools:light-dark(#b26a00,#f0b44c);--c-user:light-dark(#1f6feb,#6ea8ff);--c-assistant:light-dark(#e0115f,#ff4f86);--c-tool_call:light-dark(#8f1bb0,#d98cff);--c-tool_result:light-dark(#0f8a5f,#3ccf91);--c-frame:light-dark(#8a8fa3,#7d86a3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip;margin:0}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.08;letter-spacing:-.02em;margin:0}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--band);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 22px)}
+.hrow{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(30px,4vw,44px);font-weight:800}
+header p{margin:4px 0 0;color:#c6d0ea;max-width:60ch}
+.mode{display:inline-flex;background:#ffffff1a;border-radius:999px;padding:4px}
+.mode button{font:600 14px "Red Hat Text",sans-serif;color:#dfe6f7;background:none;border:0;border-radius:999px;padding:9px 16px;cursor:pointer;min-height:40px}
+.mode button[aria-pressed=true]{background:#fff;color:var(--band)}
+nav{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px 0 14px;scrollbar-width:none}
+nav button{scroll-snap-align:start;flex:none;font:500 14px "Red Hat Text",sans-serif;color:#c6d0ea;background:none;border:1px solid #ffffff30;border-radius:999px;padding:7px 13px;cursor:pointer;white-space:nowrap}
+nav button:hover{border-color:#ffffff80;color:#fff}
+nav button[aria-current=step]{background:var(--acc);border-color:var(--acc);color:#fff}
+main{display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:clamp(24px,3vw,44px);padding-block:28px 40px}
+.cap h2{font-size:clamp(28px,3vw,38px);font-weight:800}
+.cap .lead{font-size:17px;margin:14px 0 0}
+.cap details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.cap summary{cursor:pointer;font-weight:600;color:var(--acc)}
+.dyk{margin-top:18px;padding:14px 16px;background:var(--panel);border-radius:12px}
+.dyk b{display:block;font-family:"Red Hat Display",sans-serif;font-size:15px;margin-bottom:2px}
+.pager{display:flex;align-items:center;gap:10px;margin-top:22px}
+.pager span{color:var(--mute);font-size:14px;margin-right:auto}
+.btn{font:600 15px "Red Hat Text",sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 16px;cursor:pointer;min-height:44px}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.only-hood{display:none}
+body.hood .only-hood{display:block}
+body.hood .only-simple{display:none}
+.vis{display:flex;flex-direction:column;gap:16px}
+.panel{background:var(--panel);border-radius:14px;padding:16px}
+.ptitle{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;align-items:baseline;margin-bottom:10px}
+.ptitle h3{font-size:18px}
+.ptitle small{color:var(--mute);font-size:13px}
+pre,.mono{font:13px/1.5 "Red Hat Mono",ui-monospace,monospace}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.scrollbox{max-height:460px;overflow:auto;border-radius:10px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.blk{border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 9%,var(--bg));border-radius:0 10px 10px 0;padding:10px 12px;margin:8px 0}
+.blk h4{margin:0 0 4px;font:600 13px "Red Hat Text",sans-serif;color:var(--c)}
+.blk p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.role{display:inline-block;font:500 12px "Red Hat Mono",monospace;color:var(--mute);border:1px dashed var(--line);border-radius:6px;padding:1px 7px;margin:6px 0 0}
+.raw span{background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--ink)}
+.raw span.frame{background:none;color:var(--mute);font-weight:500}
+.chips{line-height:2.05;font:13px "Red Hat Mono",monospace}
+.chip{display:inline-block;line-height:1.5;margin-block:2px;white-space:pre;padding:2px 1px;border-radius:4px;background:color-mix(in srgb,var(--c) 20%,transparent);box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--c) 55%,transparent);margin-right:2px;cursor:default}
+.chip.alt{background:color-mix(in srgb,var(--c) 34%,transparent)}
+.chip.sel{outline:2px solid var(--acc);outline-offset:1px}
+.chip.new{animation:pop .25s ease-out}
+@keyframes pop{from{background:var(--acc);color:#fff}}
+.chip sub{font-size:9px;color:var(--mute);margin-left:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px}
+.stat{background:var(--bg);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font:800 clamp(24px,3vw,32px)/1.1 "Red Hat Display",sans-serif;color:var(--c,var(--ink));white-space:nowrap}
+.stat span{font-size:13px;color:var(--mute)}
+.bars{display:grid;grid-template-columns:max-content minmax(0,1fr) 4.2em;gap:6px 10px;align-items:center}
+.bars .tk{font:13px "Red Hat Mono",monospace;background:var(--bg);border-radius:6px;padding:3px 8px;white-space:pre;max-width:11em;overflow:hidden;text-overflow:ellipsis}
+.bars .tr{height:22px;background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:5px;overflow:hidden}
+.bars .tr div{height:100%;background:color-mix(in srgb,var(--ink) 40%,transparent);border-radius:5px;transition:width .3s}
+.bars .win .tr div{background:var(--acc)}
+.bars .win .tk{outline:2px solid var(--acc)}
+.bars .pv{text-align:right;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+.bars>div{display:contents}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.ctrl label{font-weight:600;font-size:14px}
+input[type=range]{accent-color:var(--acc);width:min(260px,100%);height:32px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px}
+.seg button{font:500 14px "Red Hat Text",sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px}
+.seg button[aria-pressed=true]{border-color:var(--acc);color:var(--acc);font-weight:600}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.phone{max-width:380px;width:100%;margin:0 auto;border:10px solid var(--band);border-radius:34px;background:var(--bg);overflow:hidden;box-shadow:0 14px 30px -18px #0b1f4b80}
+.ph-bar{background:var(--band);color:#fff;padding:8px 16px 12px;font-weight:600;display:flex;gap:10px;align-items:center}
+.ph-bar i{width:28px;height:28px;border-radius:50%;background:var(--acc);display:grid;place-items:center;font-style:normal;font-size:14px}
+.ph-body{padding:14px;display:flex;flex-direction:column;gap:10px;min-height:360px}
+.bub{max-width:84%;padding:9px 13px;border-radius:16px;font-size:15px;line-height:1.4}
+.bub.u{align-self:flex-end;background:var(--c-user);color:#fff;border-bottom-right-radius:4px}
+.bub.a{align-self:flex-start;background:var(--panel);border-bottom-left-radius:4px}
+.toolnote{align-self:flex-start;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}
+.toolnote:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c-tool_result)}
+.ph-in{margin:0 12px 12px;border:1px solid var(--line);border-radius:999px;padding:9px 14px;color:var(--mute);font-size:14px}
+.route{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.node{border:2px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);position:relative;transition:border-color .2s,transform .2s}
+.node b{display:block;font:800 16px "Red Hat Display",sans-serif}
+.node span{font-size:14px;color:var(--mute)}
+.node.on{border-color:var(--acc);transform:translateY(-3px)}
+.node:not(:last-child):after{content:"→";position:absolute;right:-12px;top:50%;transform:translate(50%,-50%);color:var(--mute);font-size:18px;z-index:1}
+.stack{display:grid;gap:10px}
+.srow{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:10px;align-items:center}
+.srow .lab{font-size:14px;line-height:1.25}
+.srow .lab b{display:block;font-variant-numeric:tabular-nums}
+.sbar{display:flex;height:30px;border-radius:6px;overflow:hidden}
+.sbar div{background:var(--c);border-right:1px solid var(--panel)}
+.window{position:relative;height:64px;border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:var(--bg)}
+.window .fill{position:absolute;inset:0;display:flex}
+.window .fill div{height:100%}
+.samples{display:grid;gap:8px}
+.sample{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:15px;border-left:4px solid var(--line)}
+.sample.bad{border-left-color:var(--acc)}
+.sample.bad:after{content:"Contradicts the 5% it was just given";display:block;font-size:13px;font-weight:600;color:var(--acc);margin-top:4px}
+.sample.junk{font-family:"Red Hat Mono",monospace;font-size:13px;color:var(--mute)}
+.myths{display:grid;gap:8px}
+.myth{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px;background:var(--bg);border-radius:10px;padding:10px 12px;font-size:15px}
+.myth s{color:var(--mute)}
+a{color:var(--acc)}
+footer{border-top:1px solid var(--line);padding-block:20px 32px;color:var(--mute);font-size:14px}
+footer p{margin:4px 0;max-width:90ch}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.route{grid-template-columns:repeat(2,minmax(0,1fr))}.node:nth-child(2):after{content:"↓";right:auto;left:-5px;top:auto;bottom:-24px;transform:none}}
+@media(max-width:520px){.myth{grid-template-columns:minmax(0,1fr)}.srow{grid-template-columns:minmax(0,1fr)}.bars .tk{max-width:7.5em}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<header class="pad">
+  <div class="wrap">
+    <div class="hrow">
+      <div><h1>Glass Box</h1><p>What really happens when you chat with an AI assistant, shown with one real conversation.</p></div>
+      <div class="mode" role="group" aria-label="Level of detail">
+        <button id="m-simple" aria-pressed="true">Simple</button>
+        <button id="m-hood" aria-pressed="false">Under the hood</button>
+      </div>
+    </div>
+    <nav id="nav" aria-label="Scenes"></nav>
+  </div>
+</header>
+
+<main class="pad wrap">
+  <section class="cap" id="cap"><h2>Loading the recorded run…</h2></section>
+  <section class="vis" id="vis"></section>
+</main>
+
+<footer class="pad"><div class="wrap">
+  <p><b>Where the numbers come from.</b> Tokens, probabilities and replies are from a real run of Qwen2.5-1.5B-Instruct, a small open model with 1.5 billion parameters, on this exact conversation. Claude and ChatGPT are much larger, but the machinery around them works the same way.</p>
+  <p>The weather results were made up for the demo, and the hidden instructions were written for it; real apps use far longer ones. The Twi sentence is a placeholder until a Twi speaker checks it.</p>
+</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=p=>p>=.995?'99%+':p<.001?'<0.1%':p<.1?(p*100).toFixed(1)+'%':Math.round(p*100)+'%';
+const fmt=n=>n.toLocaleString('en-GB');
+const LAB={system:'Hidden instructions',tools:'Tool menu',user:'Your message',assistant:"Ama's earlier reply",tool_call:"Model's tool request",tool_result:'Tool result',frame:'Format markers'};
+const HOODLAB={system:'system prompt',tools:'tool definitions',user:'user turn',assistant:'assistant turn',tool_call:'tool call',tool_result:'tool response',frame:'chat-template markers'};
+let D=null,cur=0,hood=false,timers=[];
+const later=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t};
+const stopAll=()=>{timers.forEach(clearInterval);timers=[]};
+
+function groups(tokens,from=0){
+  const out=[];
+  tokens.slice(from).forEach(([t,,l])=>{const g=out[out.length-1];if(g&&g.l===l)g.t+=t;else out.push({l,t})});
+  return out;
+}
+function docView(call,from=0){
+  const gs=groups(call.tokens,from);
+  if(hood) return `<pre class="raw">${gs.map(g=>`<span class="${g.l==='frame'?'frame':''}" style="--c:var(--c-${g.l})">${esc(g.t)}</span>`).join('')}</pre>`;
+  return gs.map(g=>{
+    if(g.l==='frame'){const r=[...g.t.matchAll(/<\|im_start\|>(\w+)/g)].map(m=>m[1]);return r.map(x=>`<div class="role">start of ${esc(x==='assistant'?'Ama':x==='system'?'instructions':'user')} part</div>`).join('')}
+    let txt=g.t.trim();
+    if(g.l==='tools'){const t=D.api[0].tools[0];txt=`${t.name}: ${t.description}\n+ instructions on exactly how to ask for it (${countLab(call,'tools')} tokens of text)`}
+    if(g.l==='tool_result') txt=txt.replace(/<\/?tool_response>/g,'').trim();
+    return `<div class="blk" style="--c:var(--c-${g.l})"><h4>${LAB[g.l]}</h4><p>${esc(txt)}</p></div>`;
+  }).join('');
+}
+const countLab=(call,l)=>call.tokens.filter(t=>t[2]===l).length;
+function legend(call){
+  const ls=['system','tools','user','assistant','tool_call','tool_result','frame'].filter(l=>countLab(call,l));
+  return `<div class="legend">${ls.map(l=>`<span><i style="background:var(--c-${l})"></i>${hood?HOODLAB[l]:LAB[l]} · ${countLab(call,l)}</span>`).join('')}</div>`;
+}
+const vis=s=>s.replace(/\n/g,'↵\n');
+function chips(toks,{ids=false,from=0}={}){
+  return toks.slice(from).map(([t,id,l],i)=>{const show=(hood?t.replace(/ /g,'·'):t).replace(/\n/g,'↵');return `<span class="chip${i%2?' alt':''}" style="--c:var(--c-${l})" title="token #${id}">${esc(show)}${ids&&hood?`<sub>${id}</sub>`:''}</span>${t.includes('\n')?'<br>':''}`}).join('');
+}
+function temper(c,T){const w=c.map(x=>Math.pow(x[1],1/T)),s=w.reduce((a,b)=>a+b,0);return c.map((x,i)=>[x[0],w[i]/s])}
+function bars(cands,win,n=8){
+  return `<div class="bars">${cands.slice(0,n).map(([t,p])=>`<div class="${t===win?'win':''}"><span class="tk">${esc(t.replace(/\n/g,'↵'))}</span><span class="tr"><div style="width:${(p*100).toFixed(1)}%"></div></span><span class="pv">${pct(p)}</span></div>`).join('')}</div>`;
+}
+function phone(items){
+  return `<div class="phone"><div class="ph-bar"><i>A</i>Ama</div><div class="ph-body">${items.map(([k,t])=>k==='u'?`<div class="bub u">${esc(t)}</div>`:k==='n'?`<div class="toolnote">${esc(t)}</div>`:`<div class="bub a">${esc(t)}</div>`).join('')}</div><div class="ph-in">Message Ama…</div></div>`;
+}
+const json=o=>`<div class="scrollbox"><pre>${esc(JSON.stringify(o,null,2))}</pre></div>`;
+const C=i=>D.calls[i];
+const userQ=()=>D.messages[1].content, ans1=()=>C(1).output, ans2=()=>C(3).output;
+const turn1=()=>[['u',userQ()],['n','Checked the weather forecast'],['a',ans1()]];
+
+/* A generator: replays one recorded model call token by token. */
+function generator(el,call,{onDone,tailFrom}={}){
+  let i=0,sel=0,playing=null;
+  const st=call.steps;
+  el.innerHTML=`<div class="panel"><div class="ptitle"><h3>The document, growing</h3><small id="g-ct"></small></div>
+    <div class="ctrl" style="margin-bottom:10px"><button class="btn pri" id="g-play">Play</button><button class="btn" id="g-step">One token</button><button class="btn" id="g-reset">Reset</button></div>
+    <div class="scrollbox" style="max-height:260px"><div class="chips" id="g-tape"></div></div></div>
+    <div class="panel"><div class="ptitle"><h3 id="g-bt">The model's guesses for each step</h3><small>tap any pink token</small></div><div id="g-bars"></div></div>`;
+  const tape=el.querySelector('#g-tape'),bt=el.querySelector('#g-bars'),ct=el.querySelector('#g-ct'),play=el.querySelector('#g-play');
+  const ctx=chips(call.tokens,{from:tailFrom??call.tokens.length-12});
+  function draw(){
+    tape.innerHTML=`<span style="opacity:.55">…</span>${ctx}`+st.slice(0,i).map((s,k)=>`<span class="chip${k===sel?' sel':''}${k===i-1?' new':''}" data-k="${k}" style="--c:var(--c-assistant);cursor:pointer">${esc((hood?s[0].replace(/ /g,'·'):s[0]).replace(/\n/g,'↵'))}</span>${s[0].includes('\n')?'<br>':''}`).join('');
+    ct.textContent=`${i} of ${st.length} tokens written`;
+    if(i===0){bt.innerHTML=`<p class="note">Press Play. Each step runs the whole model once and adds one token.</p>`;return}
+    const s=st[sel];
+    el.querySelector('#g-bt').textContent=`Step ${sel+1}: guesses for the next token`;
+    bt.innerHTML=bars(s[2],s[0])+`<p class="note">Picked: “${esc(s[0].replace(/\n/g,'↵'))}” at ${pct(s[1])}. ${hood?'Greedy decoding: always the top candidate.':'This run always took the favourite.'}</p>`;
+    tape.parentElement.scrollTop=tape.parentElement.scrollHeight;
+  }
+  function step(){if(i<st.length){i++;sel=i-1;draw()}if(i>=st.length){stop();onDone&&onDone()}}
+  function stop(){if(playing){clearInterval(playing);playing=null;play.textContent='Play'}}
+  play.onclick=()=>{if(playing)return stop();if(i>=st.length)i=0;play.textContent='Pause';playing=later(step,260)};
+  el.querySelector('#g-step').onclick=()=>{stop();step()};
+  el.querySelector('#g-reset').onclick=()=>{stop();i=0;sel=0;draw()};
+  tape.onclick=e=>{const k=e.target.closest('[data-k]');if(k){sel=+k.dataset.k;draw()}};
+  draw();
+}
+
+const SCENES=[
+{id:'the-chat',nav:'The chat',
+ h:'This is all you normally see',
+ s:'You ask Ama, a chat assistant, whether it will rain in Accra tomorrow. A few seconds later a sensible answer appears, as if someone checked the forecast for you. Step through to see what actually happened in between.',
+ o:'Behind the chat window, the app sent a request to a language model. Below the phone is that first request, written in the shape Claude’s API uses: hidden instructions (system), a tool list, and the messages so far.',
+ more:'Every token, probability and reply in this walkthrough comes from a real run of a small open model on this conversation. Only the weather data is made up.',
+ r(v){v.innerHTML=phone(turn1())+`<div class="panel only-hood"><div class="ptitle"><h3>Request 1 of 4, as an API call</h3><small>Messages API shape</small></div>${json(D.api[0])}</div>`}},
+{id:'whats-sent',nav:'What’s sent',
+ h:'The model gets one long document, not your message',
+ s:'Before your question reaches the model, the app wraps it in text you never see: instructions that set the assistant’s name, tone and today’s date, and a menu of tools it may ask for. Your question is a small part at the end.',
+ o:'The chat template turns roles into plain text with markers like <|im_start|>user. System, user and assistant aren’t separate channels; they are labels inside one string. Tool definitions are pasted in as JSON with instructions for the call format.',
+ dyk:['The model never sees a chat','It sees one document whose last line is an open “Ama” part. Its only job is to continue that document.'],
+ r(v){const c=C(0);v.innerHTML=`<div class="panel"><div class="stats"><div class="stat" style="--c:var(--c-user)"><b>${countLab(c,'user')}</b><span>tokens are your question</span></div><div class="stat"><b>${c.tokens.length}</b><span>tokens are sent in total</span></div><div class="stat" style="--c:var(--c-tools)"><b>${countLab(c,'tools')}</b><span>tokens are the tool menu</span></div></div></div>
+ <div class="panel"><div class="ptitle"><h3>What the model actually receives</h3><small>request 1</small></div>${legend(c)}<div class="scrollbox" style="margin-top:10px">${docView(c)}</div></div>`}},
+{id:'tokens',nav:'Tokens',
+ h:'It reads tokens, not words',
+ s:'The document is cut into pieces called tokens. Common words are one token; rarer words are split into several. The model never sees letters, only a list of numbers, one per token.',
+ o:'Each chip is one token; hover one for its ID in the vocabulary of about 150,000 entries. Tokenizers are trained mostly on English web text, so other languages get chopped finer, which costs more and fills the context window faster.',
+ r(v){const c=C(0),tc=D.tokenizer_compare;
+ const rows=tc.rows.map(r=>{const [en,tw]=r.results;const pc=p=>p.pieces.map((x,i)=>`<span class="chip${i%2?' alt':''}" style="--c:var(--c-${p.lang==='Twi'?'tool_result':'user'})">${esc(x.includes('\ufffd')?'▯':x)}</span>`).join('');
+  return `<div style="margin-top:12px"><b>${esc(r.tokenizer)}</b><div class="srow" style="margin-top:4px"><span class="lab">English<b>${en.pieces.length} tokens</b></span><div class="chips">${pc(en)}</div></div><div class="srow"><span class="lab">Twi<b>${tw.pieces.length} tokens · ${Math.round((tw.pieces.length/en.pieces.length-1)*100)}% more</b></span><div class="chips">${pc(tw)}</div></div></div>`}).join('');
+ v.innerHTML=`<div class="panel"><div class="ptitle"><h3>Request 1, cut into ${c.tokens.length} tokens</h3><small>colour shows which part each token belongs to</small></div><div class="scrollbox" style="max-height:300px"><div class="chips">${chips(c.tokens,{ids:true})}</div></div></div>
+ <div class="panel"><div class="ptitle"><h3>Same meaning, different price</h3><small>▯ = half a letter</small></div><p class="note" style="margin:0">“${esc(tc.pairs[0].text)}” and its Twi translation, cut up by three different tokenizers.</p>${rows}<p class="note">Placeholder sentence; longer real text usually shows a bigger gap. GPT-2 splits “ɛ” into two meaningless byte fragments.</p></div>`}},
+{id:'the-guess',nav:'The guess',
+ h:'Everything the model does: guess the next token',
+ s:'Given the whole document, the model gives a score to every possible next token, turned into percentages. That is all it does. Here are its real top guesses at two moments in our conversation.',
+ o:'Token IDs pass through 28 transformer layers to produce about 150,000 scores (logits); softmax turns them into probabilities. Temperature divides the logits before softmax. Here it is applied to the stored top 12 candidates.',
+ dyk:['It isn’t learning from you','The model’s 1.5 billion numbers were fixed when training ended. Chatting with it doesn’t change them.'],
+ r(v){let m=0,T=1,pick=null;
+ const M=[{name:'Should I use a tool?',st:C(0).steps[0],why:'Before writing anything, the model chooses between calling the weather tool and just answering. Even that is a guess.'},{name:'First word of the answer',st:C(1).steps[0],why:'With the forecast in the document, it picks how to start the reply.'}];
+ v.innerHTML=`<div class="panel"><div class="ctrl" style="margin-bottom:12px"><span class="seg" id="q-m">${M.map((x,i)=>`<button data-i="${i}" aria-pressed="${i===0}">${x.name}</button>`).join('')}</span></div><p id="q-why" style="margin:0 0 12px"></p><div id="q-bars"></div>
+ <div class="ctrl" style="margin-top:16px"><label for="q-t">Temperature <span id="q-tv" class="mono"></span></label><input type="range" id="q-t" min="0.1" max="2" step="0.1" value="1"><button class="btn pri" id="q-roll">Roll the dice</button></div><p class="note" id="q-pick">Low temperature: nearly always the favourite. High: it takes more chances.</p></div>`;
+ function draw(){const st=M[m].st,c=temper(st[2],T);$('#q-why').textContent=M[m].why;$('#q-tv').textContent=T.toFixed(1);$('#q-bars').innerHTML=bars(c,pick,8);return c}
+ draw();
+ $('#q-m').onclick=e=>{const b=e.target.closest('button');if(!b)return;m=+b.dataset.i;pick=null;$('#q-m').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()};
+ $('#q-t').oninput=e=>{T=+e.target.value;draw()};
+ $('#q-roll').onclick=()=>{const c=temper(M[m].st[2],T);let r=Math.random(),k=0;while(k<c.length-1&&(r-=c[k][1])>0)k++;pick=c[k][0];draw();$('#q-pick').textContent=`Picked “${pick.replace(/\n/g,'↵')}” (${pct(c[k][1])} chance). ${m===0?(pick==='<tool_call>'?'It will check the weather.':'It would answer without checking the forecast.'):''}`}}},
+{id:'word-by-word',nav:'Word by word',
+ h:'One token, then the next, then the next',
+ s:'The app adds the chosen token to the end of the document and runs the model again on the longer document. Press Play to watch Ama’s first reply being written. It isn’t an answer: it’s a request to use a tool.',
+ o:'Autoregressive decoding: one forward pass per token, each conditioned on everything before it. This run used greedy decoding. A cache saves recomputing earlier tokens, but every new token is still a full pass through the network.',
+ dyk:['Every token is one run of the whole model','That’s why replies appear word by word, why long answers cost more, and why AI companies charge per token.'],
+ r(v){generator(v,C(0))}},
+{id:'tool-call',nav:'Tool call',
+ h:'The app, not the model, checks the weather',
+ s:'The model can only write text. When the app sees text in the agreed tool format, it stops the model, reads the request and calls a weather service. Then it pastes the result into the document and runs the model again.',
+ o:'In Claude’s API the reply comes back as a tool_use block with stop_reason "tool_use". Your code runs the tool and sends a new request with a tool_result. Repeating this until the model answers in plain text is what people call an agent.',
+ more:'Here the tool result goes into the document as if the user had said it, wrapped in <tool_response> tags. The weather data is made up for this demo.',
+ r(v){let k=0;const c0=C(0),c1=C(1);
+ const N=[['Model','writes a tool request'],['App','spots it, stops the model'],['Weather service','returns the forecast'],['App','adds it, runs the model again']];
+ const from=c1.tokens.findIndex(t=>t[2]==='tool_call')-4;
+ const D4=[()=>`<pre>${esc(c0.output)}</pre><p class="note">This is ordinary text the model wrote, in the format the tool menu described.</p>`,
+  ()=>`<p style="margin:0">The app reads it as: call <b>${esc(c0.tool_call.name)}</b> with city <b>${esc(c0.tool_call.arguments.city)}</b> and date <b>${esc(c0.tool_call.arguments.date)}</b>. The model is now idle. It isn’t waiting or thinking; it has simply stopped.</p>`,
+  ()=>`<pre>${esc(JSON.stringify(c0.tool_result,null,2))}</pre><p class="note">Made-up data for this demo.</p>`,
+  ()=>`${legend(c1)}<div class="scrollbox" style="margin-top:8px;max-height:300px">${docView(c1,from)}</div><p class="note">Request 2 is the whole of request 1, plus the tool request and this result: ${c1.tokens.length} tokens.</p>`];
+ v.innerHTML=`<div class="panel"><div class="route" id="t-r">${N.map(([a,b],i)=>`<div class="node" data-i="${i}" style="cursor:pointer"><b>${a}</b><span>${b}</span></div>`).join('')}</div><div class="ctrl" style="margin-top:14px"><button class="btn pri" id="t-n">Next step</button></div></div>
+ <div class="panel"><div class="ptitle"><h3 id="t-h"></h3></div><div id="t-d"></div></div><div class="panel only-hood"><div class="ptitle"><h3>Request 2, as an API call</h3></div>${json(D.api[1])}</div>`;
+ function draw(){document.querySelectorAll('#t-r .node').forEach((n,i)=>n.classList.toggle('on',i===k));$('#t-h').textContent=`${N[k][0]} ${N[k][1]}`;$('#t-d').innerHTML=D4[k]()}
+ $('#t-n').onclick=()=>{k=(k+1)%4;draw()};$('#t-r').onclick=e=>{const n=e.target.closest('.node');if(n){k=+n.dataset.i;draw()}};draw()}},
+{id:'the-answer',nav:'The answer',
+ h:'Back to the model, now with the facts',
+ s:'The document now holds the forecast. The model reads it all again from the top and writes the answer you saw, one token at a time. Nothing checks that answer against the forecast.',
+ o:'Turn 1 took two model calls: one wrote the tool request, the other wrote the answer. The samples below used the same request with random sampling, three seeds per temperature.',
+ r(v){const g=document.createElement('div');g.className='vis';v.appendChild(g);
+ const sm=D.samples,bad=s=>/likely rain|will rain/i.test(s)&&!/won.t/i.test(s);
+ generator(g,C(1),{tailFrom:C(1).tokens.length-30});
+ v.insertAdjacentHTML('beforeend',`<div class="panel"><div class="ptitle"><h3>Same document, different dice rolls</h3><small>real samples, cut at 45 tokens</small></div><p style="margin:0 0 10px">Switch randomness on and the same model, given the same 5% forecast, sometimes starts with “Yes” and then talks itself into rain. Turn it up too far and it falls apart.</p>
+ <div class="samples">${Object.entries(sm).map(([T,arr])=>`<b style="margin-top:6px">Temperature ${T}</b>`+arr.map(s=>`<div class="sample ${T>1.5?'junk':bad(s)?'bad':''}">${esc(s)}…</div>`).join('')).join('')}</div></div>`)}},
+{id:'no-memory',nav:'No memory',
+ h:'It doesn’t remember you. The app resends everything',
+ s:'You ask a follow-up: “What about Kumasi?” The model has no memory of the first exchange. The app sends the whole conversation again, hidden instructions included, and the document grows with every step.',
+ o:'Each API request is stateless and carries the full history. Providers cache the repeated start of the document to save compute, but it is still sent and still counts towards the context window.',
+ dyk:['“Memory” features work the same way','The app saves notes about you and pastes them into the hidden instructions of later chats.'],
+ r(v){const ls=['system','tools','user','assistant','tool_call','tool_result','frame'],mx=C(3).tokens.length;
+ v.innerHTML=`<div class="panel"><div class="ptitle"><h3>Two questions took four trips to the model</h3><small>bar length = tokens sent</small></div><div class="stack">${D.calls.map((c,i)=>`<div class="srow"><span class="lab">${['Question 1, before the tool','Question 1, with forecast','Question 2, before the tool','Question 2, with forecast'][i]}<b>${fmt(c.tokens.length)} tokens</b></span><div style="width:${c.tokens.length/mx*100}%"><div class="sbar">${ls.map(l=>{const n=countLab(c,l);return n?`<div title="${LAB[l]}: ${n}" style="--c:var(--c-${l});width:${n/c.tokens.length*100}%"></div>`:''}).join('')}</div></div></div>`).join('')}</div><div style="margin-top:12px">${legend(C(3))}</div></div>
+ ${phone([...turn1(),['u',D.messages[5].content],['n','Checked the weather forecast'],['a',ans2()]])}
+ <div class="panel only-hood"><div class="ptitle"><h3>Request 4, as an API call</h3><small>the full history, again</small></div>${json(D.api[3])}</div>`}},
+{id:'context-window',nav:'Context window',
+ h:'The document has a size limit',
+ s:'The model can only read so many tokens at once: its context window. Drag the slider to keep chatting and watch it fill. When it is full, the app has to drop or summarise older messages. That is when assistants seem to forget early details.',
+ o:'This model’s window is 32,768 tokens; large commercial models are commonly in the hundreds of thousands, some around a million. Cost and latency grow with length, and recall of details in the middle of very long documents can drop.',
+ r(v){const base=C(0).tokens.length-countLab(C(0),'user'),per=(C(3).tokens.length+C(3).steps.length)-(C(1).tokens.length+C(1).steps.length);
+ const W=[[D.context_window,'This small model'],[200000,'A large model (about 200k)'],[1000000,'Largest today (about 1M)']];let w=0,n=0;
+ v.innerHTML=`<div class="panel"><div class="ptitle"><h3 id="c-h"></h3><small>each weather question adds about ${per} tokens</small></div>
+ <div class="ctrl" style="margin-bottom:12px"><span class="seg" id="c-w">${W.map((x,i)=>`<button data-i="${i}" aria-pressed="${i===0}">${x[1]}</button>`).join('')}</span></div>
+ <div class="window"><div class="fill" id="c-f"></div></div>
+ <div class="ctrl" style="margin-top:14px"><label for="c-n">Questions asked</label><input type="range" id="c-n" min="2" max="400" value="2"><span class="mono" id="c-nv"></span></div>
+ <div class="stats" style="margin-top:14px"><div class="stat"><b id="c-u"></b><span>tokens in the document</span></div><div class="stat"><b id="c-p"></b><span>of the window used</span></div><div class="stat" style="--c:var(--acc)"><b id="c-d"></b><span>oldest questions dropped</span></div></div><p class="note" id="c-note"></p></div>`;
+ function draw(){const cap=W[w][0],tot=base+n*per,fit=Math.max(0,Math.ceil((tot-cap)/per)),kept=n-fit,used=Math.min(tot,cap);
+  $('#c-h').textContent=`${fmt(cap)} token window`;$('#c-nv').textContent=n;
+  $('#c-f').innerHTML=`<div style="width:${base/cap*100}%;background:var(--c-tools)"></div>`+Array.from({length:Math.min(kept,400)},(_,i)=>`<div style="width:${per/cap*100}%;background:${i%2?'var(--c-user)':'var(--c-assistant)'}"></div>`).join('');
+  $('#c-u').textContent=fmt(used);$('#c-p').textContent=pct(used/cap);$('#c-d').textContent=fit;
+  $('#c-note').textContent=fit?`Full. To keep going, the app dropped the ${fit} oldest questions; the model can no longer see them.`:`It fills up after about ${fmt(Math.floor((cap-base)/per))} questions like these. Pasted documents fill it far faster.`}
+ $('#c-n').oninput=e=>{n=+e.target.value;draw()};$('#c-w').onclick=e=>{const b=e.target.closest('button');if(!b)return;w=+b.dataset.i;$('#c-w').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()};n=2;draw()}},
+{id:'recap',nav:'Recap',
+ h:'The whole trick, in one loop',
+ s:'A model that guesses the next token, wrapped in an app that builds the document, runs the loop and uses tools. Every assistant you have used is a variation on this.',
+ o:'Model: a fixed function from tokens to next-token probabilities. Harness: prompt assembly, sampling, tool execution, context management, plus memory, retrieval and safety checks layered on top. To see inside the model itself, see the links below.',
+ more:'Go deeper into the model: Transformer Explainer (poloclub.github.io/transformer-explainer), Brendan Bycroft’s 3D LLM visualisation (bbycroft.net/llm) and 3Blue1Brown’s videos on transformers.',
+ r(v){const N=[['App','builds the document'],['Model','guesses one token, again and again'],['App','reads it: answer or tool request?'],['App','runs the tool, adds the result, back to the model']];
+ const my=[['It remembers me','The app resends the whole conversation every time.'],['It looks things up','Only when the app runs a tool it asked for.'],['It knows its answer before writing','It picks one token at a time, and the first choice steers the rest.'],['It learns from our chat','Its numbers are fixed while you chat.'],['It reads words like we do','It reads tokens. Some languages cost far more of them.'],['Someone checks the facts','Nothing checks the output unless the app adds a step for it.']];
+ v.innerHTML=`<div class="panel"><div class="route">${N.map(([a,b])=>`<div class="node on" style="transform:none"><b>${a}</b><span>${b}</span></div>`).join('')}</div><p class="note">The last step loops back to the model until it answers in plain text, which goes to you.</p></div>
+ <div class="panel"><div class="ptitle"><h3>What people think, and what happens</h3></div><div class="myths">${my.map(([a,b])=>`<div class="myth"><s>${a}</s><span>${b}</span></div>`).join('')}</div></div>
+ <div class="panel"><div class="ptitle"><h3>Look inside the model</h3></div><p style="margin:0"><a href="https://poloclub.github.io/transformer-explainer/">Transformer Explainer</a> · <a href="https://bbycroft.net/llm">LLM Visualization</a> · <a href="https://www.3blue1brown.com/topics/neural-networks">3Blue1Brown: neural networks</a></p></div>`}}
+];
+
+function go(i,push=true){
+  stopAll();cur=Math.max(0,Math.min(SCENES.length-1,i));const S=SCENES[cur];
+  $('#cap').innerHTML=`<h2>${esc(S.h)}</h2><p class="lead only-simple">${esc(S.s)}</p><p class="lead only-hood">${esc(S.o)}</p>${S.more?`<details><summary>Explain more</summary><p>${esc(S.more)}</p></details>`:''}${S.dyk?`<div class="dyk"><b>${esc(S.dyk[0])}</b>${esc(S.dyk[1])}</div>`:''}
+  <div class="pager"><span>${cur+1} of ${SCENES.length}</span><button class="btn" id="prev" ${cur?'':'disabled'}>Back</button><button class="btn pri" id="next" ${cur<SCENES.length-1?'':'disabled'}>Next</button></div>`;
+  $('#prev').onclick=()=>go(cur-1);$('#next').onclick=()=>go(cur+1);
+  const v=$('#vis');v.innerHTML='';S.r(v);
+  document.querySelectorAll('#nav button').forEach((b,k)=>{b.toggleAttribute('aria-current',k===cur);if(k===cur){b.setAttribute('aria-current','step');$('#nav').scrollTo({left:b.offsetLeft-$('#nav').offsetLeft-16,behavior:'smooth'})}});
+  if(push&&location.hash!=='#'+S.id)history.replaceState(null,'','#'+S.id);
+}
+function setMode(h){hood=h;document.body.classList.toggle('hood',h);$('#m-simple').setAttribute('aria-pressed',!h);$('#m-hood').setAttribute('aria-pressed',h);go(cur,false)}
+$('#m-simple').onclick=()=>setMode(false);$('#m-hood').onclick=()=>setMode(true);
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1)});
+const fromHash=()=>Math.max(0,SCENES.findIndex(s=>'#'+s.id===location.hash));
+window.addEventListener('hashchange',()=>go(fromHash(),false));
+fetch('glassbox.json').then(r=>r.json()).then(d=>{D=d;
+  $('#nav').innerHTML=SCENES.map((s,i)=>`<button data-i="${i}">${esc(s.nav)}</button>`).join('');
+  $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)};
+  go(fromHash(),false);
+}).catch(()=>{$('#cap').innerHTML='<h2>Could not load the recorded run</h2><p class="lead">Reload the page to try again.</p>'});
+}
+</script>
