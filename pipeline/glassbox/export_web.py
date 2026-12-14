@@ -114,7 +114,7 @@ def main(argv: list[str] | None = None) -> None:
     t0 = time.time()
     example = tok("The capital of Ghana is", return_tensors="pt").input_ids
     torch.onnx.export(
-        wrapper, (example,), str(fp32), dynamo=False, opset_version=17,
+        wrapper, (example,), str(fp32), dynamo=False, opset_version=20,  # 20+: ops in the form the 4-bit quantiser (opset 21) expects
         input_names=["input_ids"],
         output_names=["final_logprobs", "final_ids", "lens_logprobs", "lens_ids", "attention"],
         dynamic_axes={"input_ids": {1: "seq"}, "attention": {2: "seq"}},
@@ -122,14 +122,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     print(f"exported in {time.time() - t0:.0f}s", file=sys.stderr)
 
-    final = fp32
-    if not a.no_quantize:
-        # Quantise in a fresh process: holding the PyTorch model and the ONNX graph at once needs ~15 GB.
-        import subprocess
-
-        del wrapper, model
-        subprocess.run([sys.executable, "-m", "glassbox.export_web", "--quantize-only", str(fp32)], check=True)
-        final = onnx_dir / "glassbox_q4.onnx"
+    final = fp32 if a.no_quantize else onnx_dir / "glassbox_q4.onnx"
 
     for f in ["tokenizer.json", "tokenizer_config.json", "special_tokens_map.json", "config.json", "generation_config.json"]:
         src = pathlib.Path(tok.name_or_path) / f
@@ -139,7 +132,7 @@ def main(argv: list[str] | None = None) -> None:
     model.config.save_pretrained(a.out)
     meta = {
         "format": "glassbox-web-model/0.1", "source_model": a.model, "graph": final.name,
-        "data": next((p.name for p in final.parent.glob(final.name + "*") if p.name != final.name), None),
+        "data": final.name + ".data",
         "layers": model.config.num_hidden_layers, "heads": model.config.num_attention_heads,
         "top_k": TOP_K, "lens_k": LENS_K, "quantized": not a.no_quantize, "check": check,
         "outputs": {"final_logprobs": "[K]", "final_ids": "[K]", "lens_logprobs": "[L+1, k]", "lens_ids": "[L+1, k]",
@@ -147,6 +140,13 @@ def main(argv: list[str] | None = None) -> None:
     }
     (a.out / "glassbox.json").write_text(json.dumps(meta, indent=2))
     print(f"wrote {a.out}", file=sys.stderr)
+    if not a.no_quantize:
+        # Quantise in a fresh process image: this one still holds the PyTorch model (~7 GB) even after `del`,
+        # and the quantiser needs about as much again. exec replaces this process, freeing everything.
+        import os
+
+        sys.stderr.flush()
+        os.execv(sys.executable, [sys.executable, "-m", "glassbox.export_web", "--quantize-only", str(fp32)])
 
 
 if __name__ == "__main__":
