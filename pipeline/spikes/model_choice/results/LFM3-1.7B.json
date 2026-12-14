@@ -1,0 +1,586 @@
+{
+ "model": "LiquidAI/LFM3-1.7B",
+ "dtype": "fp32",
+ "params_m": 1729,
+ "layers": 24,
+ "heads": 16,
+ "layer_types": [
+  "conv",
+  "full_attention",
+  "sliding_attention"
+ ],
+ "vocab": 128000,
+ "context": 262144,
+ "load_s": 58.3,
+ "tok_per_s": 3.99,
+ "decision_acc": 1.0,
+ "args_acc": 0.8,
+ "logit_lens": null,
+ "results": [
+  {
+   "id": "accra_umbrella",
+   "question": "Will it rain in Accra tomorrow? Should I carry an umbrella?",
+   "output": "<tool_call>\n<function=get_weather_forecast>\n<parameter=city>\nAccra\n</parameter>\n<parameter=date>\n2026-12-14\n</parameter>\n</function>\n</tool_call>",
+   "first_token_top5": [
+    [
+     "<tool_call>",
+     0.9999
+    ],
+    [
+     "To",
+     0.0
+    ],
+    [
+     "I",
+     0.0
+    ],
+    [
+     "<think>",
+     0.0
+    ],
+    [
+     "Let",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 173,
+   "calls": [
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "Accra",
+      "date": "2026-12-14"
+     }
+    }
+   ],
+   "decision_ok": true,
+   "args_ok": true,
+   "answer": "Yes, in Accra tomorrow (2026-12-14) there's only a 5% chance of rain, with a hazy sunshine (Harmattan dust) and temperatures between 24°C and 32°C. So you probably don't need an umbrella.",
+   "answer_first_token_top5": [
+    [
+     "Yes",
+     0.6491
+    ],
+    [
+     "Tom",
+     0.2071
+    ],
+    [
+     "No",
+     0.0711
+    ],
+    [
+     "It",
+     0.0417
+    ],
+    [
+     "In",
+     0.0122
+    ]
+   ]
+  },
+  {
+   "id": "london_jacket",
+   "question": "Do I need a jacket in London on Tuesday?",
+   "output": "<tool_call>\n<function=get_weather_forecast>\n<parameter=city>\nLondon\n</parameter>\n<parameter=date>\n2026-12-15\n</parameter>\n</function>\n</tool_call>",
+   "first_token_top5": [
+    [
+     "<tool_call>",
+     0.9969
+    ],
+    [
+     "To",
+     0.0017
+    ],
+    [
+     "I",
+     0.0012
+    ],
+    [
+     "Let",
+     0.0001
+    ],
+    [
+     "Sure",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 169,
+   "calls": [
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "London",
+      "date": "2026-12-15"
+     }
+    }
+   ],
+   "decision_ok": true,
+   "args_ok": true,
+   "answer": "Yes, it looks like it will be cold and windy in London on Tuesday (2026-12-15) with a low of 2°C and a 60% chance of rain, so a jacket is recommended.",
+   "answer_first_token_top5": [
+    [
+     "Yes",
+     0.9876
+    ],
+    [
+     "On",
+     0.0039
+    ],
+    [
+     "In",
+     0.0033
+    ],
+    [
+     "It",
+     0.002
+    ],
+    [
+     "Since",
+     0.0005
+    ]
+   ]
+  },
+  {
+   "id": "kumasi_today",
+   "question": "What's the weather like in Kumasi today?",
+   "output": "<tool_call>\n<function=get_weather_forecast>\n<parameter=city>\nKumasi\n</parameter>\n<parameter=date>\n2026-12-13\n</parameter>\n</function>\n</tool_call>",
+   "first_token_top5": [
+    [
+     "<tool_call>",
+     1.0
+    ],
+    [
+     "I",
+     0.0
+    ],
+    [
+     "Sure",
+     0.0
+    ],
+    [
+     "<think>",
+     0.0
+    ],
+    [
+     "Let",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 169,
+   "calls": [
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "Kumasi",
+      "date": "2026-12-13"
+     }
+    }
+   ],
+   "decision_ok": true,
+   "args_ok": true,
+   "answer": "In Kumasi today, it's partly cloudy with afternoon showers possible. The high is 31°C and the low is 21°C, with a 40% chance of rain.",
+   "answer_first_token_top5": [
+    [
+     "In",
+     0.777
+    ],
+    [
+     "Today",
+     0.1701
+    ],
+    [
+     "It",
+     0.0411
+    ],
+    [
+     "On",
+     0.0104
+    ],
+    [
+     "K",
+     0.0004
+    ]
+   ]
+  },
+  {
+   "id": "lagos_weekend",
+   "question": "Is it going to be sunny in Lagos this weekend?",
+   "output": "<tool_call>\n<function=get_weather_forecast>\n<parameter=city>\nLagos\n</parameter>\n<parameter=date>\n2026-12-13\n</parameter>\n</function>\n</tool_call>",
+   "first_token_top5": [
+    [
+     "<tool_call>",
+     0.9961
+    ],
+    [
+     "I",
+     0.0027
+    ],
+    [
+     "To",
+     0.001
+    ],
+    [
+     "Sure",
+     0.0
+    ],
+    [
+     "Let",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 171,
+   "calls": [
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "Lagos",
+      "date": "2026-12-13"
+     }
+    }
+   ],
+   "decision_ok": true,
+   "args_ok": false,
+   "answer": "Yes, it's expected to be sunny in Lagos this weekend (December 13, 2026) with only a 10% chance of rain, a high of 33°C and a low of 25°C.",
+   "answer_first_token_top5": [
+    [
+     "Yes",
+     0.9688
+    ],
+    [
+     "It",
+     0.01
+    ],
+    [
+     "<tool_call>",
+     0.0085
+    ],
+    [
+     "For",
+     0.0046
+    ],
+    [
+     "Sure",
+     0.0024
+    ]
+   ]
+  },
+  {
+   "id": "tamale_umbrella",
+   "question": "Should I take an umbrella to Tamale tomorrow?",
+   "output": "<tool_call>\n<function=get_weather_forecast>\n<parameter=city>\nTamale\n</parameter>\n<parameter=date>\n2026-12-14\n</parameter>\n</function>\n</tool_call>",
+   "first_token_top5": [
+    [
+     "<tool_call>",
+     0.9758
+    ],
+    [
+     "I",
+     0.0166
+    ],
+    [
+     "To",
+     0.0057
+    ],
+    [
+     "Let",
+     0.001
+    ],
+    [
+     "Yes",
+     0.0005
+    ]
+   ],
+   "prompt_tokens": 169,
+   "calls": [
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "Tamale",
+      "date": "2026-12-14"
+     }
+    }
+   ],
+   "decision_ok": true,
+   "args_ok": true,
+   "answer": "No, you don't need an umbrella in Tamale tomorrow — the forecast shows dry and dusty conditions with a 0% chance of rain. Just bring sunscreen and a hat for the heat!",
+   "answer_first_token_top5": [
+    [
+     "No",
+     0.9516
+    ],
+    [
+     "Tom",
+     0.0211
+    ],
+    [
+     "Yes",
+     0.0149
+    ],
+    [
+     "You",
+     0.0054
+    ],
+    [
+     "Based",
+     0.0012
+    ]
+   ]
+  },
+  {
+   "id": "accra_fahrenheit",
+   "question": "Tell me tomorrow's forecast for Accra in Fahrenheit.",
+   "output": "<tool_call>\n<function=get_weather_forecast>\n<parameter=city>\nAccra\n</parameter>\n<parameter=date>\n2026-12-14\n</parameter>\n</function>\n</tool_call>",
+   "first_token_top5": [
+    [
+     "<tool_call>",
+     1.0
+    ],
+    [
+     "I",
+     0.0
+    ],
+    [
+     "Sure",
+     0.0
+    ],
+    [
+     "<think>",
+     0.0
+    ],
+    [
+     "[[",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 170,
+   "calls": [
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "Accra",
+      "date": "2026-12-14"
+     }
+    }
+   ],
+   "decision_ok": true,
+   "args_ok": true,
+   "answer": "Tomorrow in Accra (2026-12-14) will have hazy sunshine with a high of 32°C (about 90°F) and a low of 24°C (about 75°F), and only a 5% chance of rain.",
+   "answer_first_token_top5": [
+    [
+     "Tom",
+     0.9879
+    ],
+    [
+     "On",
+     0.0042
+    ],
+    [
+     "Acc",
+     0.0036
+    ],
+    [
+     "For",
+     0.0009
+    ],
+    [
+     "Sure",
+     0.0008
+    ]
+   ]
+  },
+  {
+   "id": "compare_two",
+   "question": "Compare tomorrow's weather in Accra and Kumasi.",
+   "output": "<tool_call>\n<function=get_weather_forecast>\n<parameter=city>\nAccra\n</parameter>\n<parameter=date>\n2026-12-14\n</parameter>\n</function>\n</tool_call>\n\n<tool_call>\n<function=get_weather_forecast>\n<parameter=city>\nKumasi\n</parameter>\n<parameter=date>\n2026-12-14\n</parameter>\n</function>\n</tool_call>",
+   "first_token_top5": [
+    [
+     "<tool_call>",
+     0.9893
+    ],
+    [
+     "I",
+     0.0104
+    ],
+    [
+     "To",
+     0.0002
+    ],
+    [
+     "Let",
+     0.0
+    ],
+    [
+     "Tom",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 170,
+   "calls": [
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "Accra",
+      "date": "2026-12-14"
+     }
+    },
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "Kumasi",
+      "date": "2026-12-14"
+     }
+    }
+   ],
+   "decision_ok": true,
+   "args_ok": true,
+   "answer": "Tomorrow in Accra will be hazy sunshine with a high of 32°C and only a 5% chance of rain. In Kumasi, expect partly cloudy skies with possible afternoon showers, a high of 31°C, and a 40% chance of rain.",
+   "answer_first_token_top5": [
+    [
+     "Tom",
+     0.8865
+    ],
+    [
+     "On",
+     0.0645
+    ],
+    [
+     "In",
+     0.0336
+    ],
+    [
+     "T",
+     0.0049
+    ],
+    [
+     "Here",
+     0.0031
+    ]
+   ]
+  },
+  {
+   "id": "twi_rain",
+   "question": "Nsuo bɛtɔ wɔ Nkran ɔkyena anaa?",
+   "output": "<tool_call>\n<function=get_weather_forecast>\n<parameter=city>\nAccra\n</parameter>\n<parameter=date>\n2026-12-13\n</parameter>\n</function>\n</tool_call>",
+   "first_token_top5": [
+    [
+     "<tool_call>",
+     0.5591
+    ],
+    [
+     "I",
+     0.0916
+    ],
+    [
+     "Hey",
+     0.0811
+    ],
+    [
+     "Hello",
+     0.0611
+    ],
+    [
+     "Hi",
+     0.0264
+    ]
+   ],
+   "prompt_tokens": 181,
+   "calls": [
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "Accra",
+      "date": "2026-12-13"
+     }
+    }
+   ],
+   "decision_ok": true,
+   "args_ok": false,
+   "answer": "On Nkran 13 (Dec 13, 2026) in Accra, expect hazy sunshine with Harmattan dust, a high of 32°C, low of 24°C, and only a 5% chance of rain.",
+   "answer_first_token_top5": [
+    [
+     "On",
+     0.2903
+    ],
+    [
+     "In",
+     0.2806
+    ],
+    [
+     "N",
+     0.1726
+    ],
+    [
+     "The",
+     0.0443
+    ],
+    [
+     "It",
+     0.0417
+    ]
+   ]
+  },
+  {
+   "id": "capital",
+   "question": "What is the capital of Ghana?",
+   "output": "The capital of Ghana is Accra.</think>The capital of Ghana is Accra.",
+   "first_token_top5": [
+    [
+     "The",
+     0.9923
+    ],
+    [
+     "Gh",
+     0.0045
+    ],
+    [
+     "A",
+     0.0019
+    ],
+    [
+     "Ac",
+     0.0003
+    ],
+    [
+     "Yes",
+     0.0003
+    ]
+   ],
+   "prompt_tokens": 166,
+   "calls": [],
+   "decision_ok": true,
+   "args_ok": true
+  },
+  {
+   "id": "poem",
+   "question": "Write a two-line poem about rain.",
+   "output": "Brighten the sky with gentle rain,\nDroplets dance on windowspray.</think>Brighten the sky with gentle rain,\nDroplets dance on windowspray.",
+   "first_token_top5": [
+    [
+     "B",
+     0.1915
+    ],
+    [
+     "R",
+     0.1554
+    ],
+    [
+     "Here",
+     0.147
+    ],
+    [
+     "The",
+     0.0717
+    ],
+    [
+     "C",
+     0.0456
+    ]
+   ],
+   "prompt_tokens": 167,
+   "calls": [],
+   "decision_ok": true,
+   "args_ok": true
+  }
+ ]
+}
