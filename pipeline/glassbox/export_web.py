@@ -87,6 +87,11 @@ def main(argv: list[str] | None = None) -> None:
     check = check_against_model(model, wrapper, tok, "The capital of Ghana is")
     print("wrapper matches the model:", check, file=sys.stderr)
 
+    # The browser always sends one unpacked sequence. transformers' packed-sequence detection uses torch.diff,
+    # which has no ONNX equivalent, so switch it off for export (it would always answer "not packed" anyway).
+    import transformers.masking_utils as mu
+    mu.find_packed_sequence_indices = lambda position_ids: None
+
     fp32 = onnx_dir / "glassbox_fp32.onnx"
     t0 = time.time()
     example = tok("The capital of Ghana is", return_tensors="pt").input_ids
