@@ -23,6 +23,7 @@ import {
 } from "./components";
 import { useMode } from "./mode";
 import { LayerScene, LookedScene, WhatIfScene } from "./inside";
+import { LiveScene } from "./live/LiveScene";
 
 export interface TokenizerCompare {
   pairs: { lang: string; text: string }[];
@@ -396,6 +397,11 @@ export function scenes(trace: Trace): Scene[] {
       simple: "We ran the same conversation again with only the weather result changed. Nothing else in the document moved. The model has no opinion of its own about Accra’s weather; it follows what the tool pasted in.",
       hood: "Counterfactual runs: identical system prompt, tools and user turn; only the mocked tool result differs. Greedy decoding, so differences come from the input alone. The bars show the first-token distribution in each run.",
       View: ({ trace }) => <WhatIfScene trace={trace} /> },
+    { id: "your-turn", nav: "Your turn", title: "Now try it yourself",
+      simple: "Type any sentence and a real model, running on your own computer, guesses the next token. You can watch the guess form layer by layer and see which of your words it looked at. Press “Add” to let it keep writing, one token at a time.",
+      hood: "Granite 4.0 1B, exported to ONNX with extra outputs (the logit lens for every layer and the last position’s attention), 4-bit weights, run with onnxruntime-web on WebGPU or WebAssembly in a worker. No KV cache: each step re-reads the whole text, which is fine for short examples.",
+      more: "This is a different, smaller model from the one in the recorded story (Qwen3-4B). The machinery is the same kind; the numbers are its own.",
+      View: () => <LiveScene /> },
     { id: "no-memory", nav: "No memory", title: "It doesn’t remember you. The app resends everything",
       simple: "You ask a follow-up. The model has no memory of the first exchange. The app sends the whole conversation again, hidden instructions included, and the document grows with every step.",
       hood: "Each API request is stateless and carries the full history. Providers cache the repeated start of the document to save compute, but it is still sent and still counts towards the context window.",

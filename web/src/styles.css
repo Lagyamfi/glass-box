@@ -150,3 +150,4 @@ button.node{font:inherit;color:inherit;text-align:left;cursor:pointer}
 .whatif .panel.orig{outline:2px solid var(--acc)}
 .whatif .cond{margin:0 0 10px;color:var(--mute);font-size:14px}
 @media(max-width:520px){.floor{grid-template-columns:5.2em minmax(4em,max-content) minmax(0,1fr) 3.6em}.floor .alts{display:none}}
+.live-input{flex:1 1 18em;min-width:0;font:16px "Red Hat Text",sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}

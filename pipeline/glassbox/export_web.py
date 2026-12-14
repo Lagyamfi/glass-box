@@ -1,0 +1,131 @@
+"""Export a model for the browser with its internals as extra outputs (fidelity 2, no server).
+
+    python -m glassbox.export_web ibm-granite/granite-4.0-1b --out ../web-models/granite-4.0-1b-glassbox
+
+Standard browser builds only return logits. This graph runs the model on a prompt (no KV cache; the
+browser re-runs it per token, fine for short live examples) and returns, for the last position:
+
+  final_logprobs / final_ids   top-K next-token candidates (log-probabilities)
+  lens_logprobs / lens_ids     top-k guesses read out after every layer (logit lens), [L+1, k]
+  attention                    where the last token attends, per layer and head, [L, heads, seq]
+
+The outputs map directly onto glassbox-internals/0.1 (StepInternals), so the website draws live
+results with the same components as recorded ones. Weights are quantised to 4 bits for download size.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import shutil
+import sys
+import time
+
+TOP_K = 20
+LENS_K = 5
+
+
+def build_wrapper(model):
+    import torch
+
+    base = model.model
+    scale = float(getattr(model.config, "logits_scaling", 1.0) or 1.0)
+
+    class GlassBoxGraph(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.model = model
+
+        def forward(self, input_ids):
+            out = base(input_ids=input_ids, output_hidden_states=True, output_attentions=True, use_cache=False)
+            hs = out.hidden_states
+            last = torch.stack([h[0, -1] for h in hs])  # [L+1, d]
+            # The final hidden state already has the model's last norm applied; earlier ones need it.
+            normed = torch.cat([base.norm(last[:-1]), last[-1:]], dim=0)
+            logp = torch.log_softmax(model.lm_head(normed).float() / scale, dim=-1)  # [L+1, V]
+            final_lp, final_ids = torch.topk(logp[-1], TOP_K)
+            lens_lp, lens_ids = torch.topk(logp, LENS_K, dim=-1)
+            attention = torch.stack([a[0, :, -1, :] for a in out.attentions]).float()  # [L, H, seq]
+            return final_lp, final_ids, lens_lp, lens_ids, attention
+
+    return GlassBoxGraph().eval()
+
+
+def check_against_model(model, wrapper, tok, prompt: str) -> dict:
+    """The wrapper's final layer must reproduce the model's own next-token distribution."""
+    import torch
+
+    ids = tok(prompt, return_tensors="pt").input_ids
+    with torch.no_grad():
+        ref = torch.log_softmax(model(ids).logits[0, -1].float(), -1)
+        final_lp, final_ids, lens_lp, lens_ids, attn = wrapper(ids)
+    ref_top = torch.topk(ref, TOP_K)
+    assert torch.equal(ref_top.indices, final_ids), "wrapper top tokens differ from the model"
+    assert torch.allclose(ref_top.values, final_lp, atol=1e-3), "wrapper probabilities differ from the model"
+    assert torch.equal(lens_ids[-1], final_ids[:LENS_K]), "final lens layer must equal the output"
+    return {"prompt": prompt, "ids": ids[0].tolist(), "top": [[tok.decode([int(i)]), round(float(v), 5)]
+                                                               for v, i in zip(final_lp[:5], final_ids[:5])],
+            "attention_shape": list(attn.shape)}
+
+
+def main(argv: list[str] | None = None) -> None:
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("model")
+    ap.add_argument("--out", type=pathlib.Path, required=True)
+    ap.add_argument("--no-quantize", action="store_true")
+    a = ap.parse_args(argv)
+    a.out.mkdir(parents=True, exist_ok=True)
+    onnx_dir = a.out / "onnx"
+    onnx_dir.mkdir(exist_ok=True)
+
+    tok = AutoTokenizer.from_pretrained(a.model)
+    model = AutoModelForCausalLM.from_pretrained(a.model, dtype=torch.float32, attn_implementation="eager").eval()
+    wrapper = build_wrapper(model)
+    check = check_against_model(model, wrapper, tok, "The capital of Ghana is")
+    print("wrapper matches the model:", check, file=sys.stderr)
+
+    fp32 = onnx_dir / "glassbox_fp32.onnx"
+    t0 = time.time()
+    example = tok("The capital of Ghana is", return_tensors="pt").input_ids
+    torch.onnx.export(
+        wrapper, (example,), str(fp32), dynamo=False, opset_version=17,
+        input_names=["input_ids"],
+        output_names=["final_logprobs", "final_ids", "lens_logprobs", "lens_ids", "attention"],
+        dynamic_axes={"input_ids": {1: "seq"}, "attention": {2: "seq"}},
+        do_constant_folding=True,
+    )
+    print(f"exported in {time.time() - t0:.0f}s", file=sys.stderr)
+
+    final = fp32
+    if not a.no_quantize:
+        import onnx
+        from onnxruntime.quantization.matmul_nbits_quantizer import MatMulNBitsQuantizer
+
+        q = MatMulNBitsQuantizer(onnx.load(str(fp32)), block_size=32, is_symmetric=True)
+        q.process()
+        final = onnx_dir / "glassbox_q4.onnx"
+        q.model.save_model_to_file(str(final), use_external_data_format=True)
+        print("quantised to 4 bits", file=sys.stderr)
+
+    for f in ["tokenizer.json", "tokenizer_config.json", "special_tokens_map.json", "config.json", "generation_config.json"]:
+        src = pathlib.Path(tok.name_or_path) / f
+        if src.exists():
+            shutil.copy(src, a.out / f)
+    tok.save_pretrained(a.out)
+    model.config.save_pretrained(a.out)
+    meta = {
+        "format": "glassbox-web-model/0.1", "source_model": a.model, "graph": final.name,
+        "layers": model.config.num_hidden_layers, "heads": model.config.num_attention_heads,
+        "top_k": TOP_K, "lens_k": LENS_K, "quantized": not a.no_quantize, "check": check,
+        "outputs": {"final_logprobs": "[K]", "final_ids": "[K]", "lens_logprobs": "[L+1, k]", "lens_ids": "[L+1, k]",
+                    "attention": "[L, heads, seq]"},
+    }
+    (a.out / "glassbox.json").write_text(json.dumps(meta, indent=2))
+    print(f"wrote {a.out}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

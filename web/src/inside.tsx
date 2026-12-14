@@ -98,6 +98,31 @@ export function guessPath(lens: [string, number][][], minP = 0.05): string[] {
   return out;
 }
 
+/** The layer-by-layer guesses for one token, drawn bottom (input) to top (output). Shared by recorded and live views. */
+export function LayerTower({ lens, settle }: { lens: [string, number][][]; settle?: number }) {
+  const L = lens.length - 1;
+  const from = settle ?? settleLayer(lens);
+  return (
+    <div className="tower">
+      {lens.map((_, i) => {
+        const layer = L - i;
+        const guesses = lens[layer];
+        const [text, lp] = guesses[0];
+        const faint = prob(lp) < 0.05;
+        return (
+          <div key={layer} className={`floor${layer >= from ? " settled" : ""}${faint ? " faint" : ""}`} style={{ animationDelay: `${(L - layer) * 22}ms` }}>
+            <span className="lvl">{layer === 0 ? "input" : layer === L ? `layer ${layer} · output` : `layer ${layer}`}</span>
+            <span className="tk">{showToken(text)}</span>
+            <span className="tr"><div style={{ width: `${(prob(lp) * 100).toFixed(1)}%` }} /></span>
+            <span className="pv">{pct(prob(lp))}</span>
+            <span className="alts">{guesses.slice(1).map(([t]) => showToken(t)).join("  ")}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function LayerScene({ trace }: { trace: Trace }) {
   const { data: ins, error } = useInternals(trace);
   const [pick, setPick] = useState<Pick | null>(null);
@@ -114,24 +139,7 @@ export function LayerScene({ trace }: { trace: Trace }) {
         <StepPicker trace={trace} ins={ins} value={p} onChange={setPick} />
       </Panel>
       <Panel title={`“${showToken(chosen)}”: settles at layer ${settle} of ${L}`} note={path.length > 1 ? `its guess moved: ${path.map((x) => showToken(x)).join(" → ")}` : "one guess all the way up"}>
-        <div className="tower" key={`${p.call.id}-${p.step}`}>
-          {st.lens.map((_, i) => {
-            const layer = L - i;
-            const guesses = st.lens[layer];
-            const [text, lp] = guesses[0];
-            const settled = layer >= settle;
-            const faint = prob(lp) < 0.05;
-            return (
-              <div key={layer} className={`floor${settled ? " settled" : ""}${faint ? " faint" : ""}`} style={{ animationDelay: `${(L - layer) * 22}ms` }}>
-                <span className="lvl">{layer === 0 ? "input" : layer === L ? `layer ${layer} · output` : `layer ${layer}`}</span>
-                <span className="tk">{showToken(text)}</span>
-                <span className="tr"><div style={{ width: `${(prob(lp) * 100).toFixed(1)}%` }} /></span>
-                <span className="pv">{pct(prob(lp))}</span>
-                <span className="alts">{guesses.slice(1).map(([t]) => showToken(t)).join("  ")}</span>
-              </div>
-            );
-          })}
-        </div>
+        <LayerTower lens={st.lens} settle={settle} key={`${p.call.id}-${p.step}`} />
         <p className="note">Read from the bottom up. Each layer refines a running guess; faded rows are layers where the guess is still noise.</p>
       </Panel>
     </>
