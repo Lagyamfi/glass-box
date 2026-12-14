@@ -68,7 +68,23 @@ def check_against_model(model, wrapper, tok, prompt: str) -> dict:
             "attention_shape": list(attn.shape)}
 
 
+def quantize(fp32: pathlib.Path) -> pathlib.Path:
+    """4-bit weights for every MatMul (block size 32), written next to the fp32 graph as one data file."""
+    import onnx
+    from onnxruntime.quantization.matmul_nbits_quantizer import MatMulNBitsQuantizer
+
+    q = MatMulNBitsQuantizer(onnx.load(str(fp32)), block_size=32, is_symmetric=True)
+    q.process()
+    out = fp32.with_name("glassbox_q4.onnx")
+    q.model.save_model_to_file(str(out), use_external_data_format=True)
+    print(f"quantised to 4 bits: {out}", file=sys.stderr)
+    return out
+
+
 def main(argv: list[str] | None = None) -> None:
+    if argv is None and len(sys.argv) > 2 and sys.argv[1] == "--quantize-only":
+        quantize(pathlib.Path(sys.argv[2]))
+        return
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -106,14 +122,12 @@ def main(argv: list[str] | None = None) -> None:
 
     final = fp32
     if not a.no_quantize:
-        import onnx
-        from onnxruntime.quantization.matmul_nbits_quantizer import MatMulNBitsQuantizer
+        # Quantise in a fresh process: holding the PyTorch model and the ONNX graph at once needs ~15 GB.
+        import subprocess
 
-        q = MatMulNBitsQuantizer(onnx.load(str(fp32)), block_size=32, is_symmetric=True)
-        q.process()
+        del wrapper, model
+        subprocess.run([sys.executable, "-m", "glassbox.export_web", "--quantize-only", str(fp32)], check=True)
         final = onnx_dir / "glassbox_q4.onnx"
-        q.model.save_model_to_file(str(final), use_external_data_format=True)
-        print("quantised to 4 bits", file=sys.stderr)
 
     for f in ["tokenizer.json", "tokenizer_config.json", "special_tokens_map.json", "config.json", "generation_config.json"]:
         src = pathlib.Path(tok.name_or_path) / f
