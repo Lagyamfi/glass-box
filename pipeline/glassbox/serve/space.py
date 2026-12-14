@@ -54,6 +54,16 @@ def ablate(trace_json: str, call_id: str, step: int) -> str:
     return _guard(lambda: ENGINE.ablate(Trace.model_validate_json(trace_json), call_id, int(step)).model_dump_json(by_alias=True))
 
 
+@spaces.GPU(duration=10)
+def gpu_check() -> str:
+    """Diagnostic: confirms a GPU can be allocated, without touching the engine."""
+    import torch
+
+    return json.dumps({"cuda": torch.cuda.is_available(),
+                       "device": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
+                       "model_device": str(ENGINE.loaded.model.device)})
+
+
 with gr.Blocks(title="Glass Box engine") as demo:
     gr.Markdown(
         "# Glass Box engine\n"
@@ -67,3 +77,4 @@ with gr.Blocks(title="Glass Box engine") as demo:
     gr.api(record, api_name="record")
     gr.api(internals, api_name="internals")
     gr.api(ablate, api_name="ablate")
+    gr.api(gpu_check, api_name="gpu_check")  # diagnostic, Space only

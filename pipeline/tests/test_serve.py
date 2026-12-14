@@ -78,5 +78,5 @@ def test_scenario_limits():
 
 def test_both_shells_expose_the_same_operations():
     http = set(re.findall(r'@app\.(?:get|post)\("/v1/(\w+)"', (ROOT / "pipeline/glassbox/serve/http.py").read_text()))
-    space = set(re.findall(r'api_name="(\w+)"', (ROOT / "pipeline/glassbox/serve/space.py").read_text()))
+    space = set(re.findall(r'api_name="(\w+)"', (ROOT / "pipeline/glassbox/serve/space.py").read_text())) - {"gpu_check"}
     assert http == space == {"info", "record", "internals", "ablate"}
