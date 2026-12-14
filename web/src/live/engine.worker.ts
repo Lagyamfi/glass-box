@@ -37,14 +37,24 @@ async function fetchWithProgress(url: string, onBytes: (n: number) => void): Pro
   return out;
 }
 
+/** Tokenizer from the model folder: a Hugging Face repo URL, or any folder URL (e.g. served by the site itself). */
+async function loadTokenizer(root: string): Promise<Tok> {
+  const hub = root.match(/^https:\/\/huggingface\.co\/([^/]+\/[^/]+)\/resolve\/main$/);
+  if (hub) {
+    env.allowRemoteModels = true;
+    return AutoTokenizer.from_pretrained(hub[1]);
+  }
+  const at = root.lastIndexOf("/");
+  env.allowRemoteModels = false;
+  env.allowLocalModels = true;
+  env.localModelPath = new URL(root.slice(0, at + 1), self.location.href).href;
+  return AutoTokenizer.from_pretrained(root.slice(at + 1));
+}
+
 async function load(base: string) {
   const root = base.replace(/\/+$/, "");
   meta = (await (await fetch(`${root}/glassbox.json`)).json()) as WebModelMeta;
-  env.allowLocalModels = false;
-  env.allowRemoteModels = true;
-  env.remoteHost = `${root}/`;
-  env.remotePathTemplate = "";
-  tokenizer = await AutoTokenizer.from_pretrained(".");
+  tokenizer = await loadTokenizer(root);
 
   const graphUrl = `${root}/onnx/${meta.graph}`;
   const dataName = meta.data ?? `${meta.graph}_data`;
