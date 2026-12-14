@@ -1,0 +1,1171 @@
+{
+ "model": "ibm-granite/granite-4.0-1b",
+ "dtype": "fp32",
+ "params_m": 1632,
+ "layers": 40,
+ "heads": 16,
+ "layer_types": [
+  "full_attention"
+ ],
+ "vocab": 100352,
+ "context": 131072,
+ "load_s": 21.8,
+ "tok_per_s": 3.23,
+ "decision_acc": 0.8,
+ "args_acc": 0.6,
+ "logit_lens": {
+  "rows": [
+   [
+    [
+     "<tool_call>",
+     0.997
+    ],
+    [
+     "</tool_call>",
+     0.003
+    ],
+    [
+     "<|start_of_role|>",
+     0.0
+    ]
+   ],
+   [
+    [
+     "();?>",
+     1.0
+    ],
+    [
+     "-LAST",
+     0.0
+    ],
+    [
+     ".runners",
+     0.0
+    ]
+   ],
+   [
+    [
+     " raid",
+     0.632
+    ],
+    [
+     "recht",
+     0.341
+    ],
+    [
+     " defaultstate",
+     0.027
+    ]
+   ],
+   [
+    [
+     "_HERSHEY",
+     0.932
+    ],
+    [
+     "unami",
+     0.068
+    ],
+    [
+     "ermint",
+     0.0
+    ]
+   ],
+   [
+    [
+     "_HERSHEY",
+     0.913
+    ],
+    [
+     "unami",
+     0.087
+    ],
+    [
+     "ermint",
+     0.0
+    ]
+   ],
+   [
+    [
+     "unami",
+     1.0
+    ],
+    [
+     " vh",
+     0.0
+    ],
+    [
+     ".didReceiveMemoryWarning",
+     0.0
+    ]
+   ],
+   [
+    [
+     "unami",
+     0.996
+    ],
+    [
+     " vh",
+     0.002
+    ],
+    [
+     ".didReceiveMemoryWarning",
+     0.002
+    ]
+   ],
+   [
+    [
+     ".didReceiveMemoryWarning",
+     0.929
+    ],
+    [
+     "unami",
+     0.052
+    ],
+    [
+     "ermint",
+     0.017
+    ]
+   ],
+   [
+    [
+     "unami",
+     0.501
+    ],
+    [
+     ".didReceiveMemoryWarning",
+     0.488
+    ],
+    [
+     "ermint",
+     0.011
+    ]
+   ],
+   [
+    [
+     "unami",
+     0.999
+    ],
+    [
+     ".GPIO",
+     0.001
+    ],
+    [
+     "_HERSHEY",
+     0.0
+    ]
+   ],
+   [
+    [
+     "sch",
+     0.711
+    ],
+    [
+     "unami",
+     0.289
+    ],
+    [
+     "lew",
+     0.0
+    ]
+   ],
+   [
+    [
+     "sch",
+     0.536
+    ],
+    [
+     ".GPIO",
+     0.46
+    ],
+    [
+     "lew",
+     0.004
+    ]
+   ],
+   [
+    [
+     ".GPIO",
+     1.0
+    ],
+    [
+     ".LoggerFactory",
+     0.0
+    ],
+    [
+     "_HERSHEY",
+     0.0
+    ]
+   ],
+   [
+    [
+     ".GPIO",
+     1.0
+    ],
+    [
+     "unami",
+     0.0
+    ],
+    [
+     "_HERSHEY",
+     0.0
+    ]
+   ],
+   [
+    [
+     "iedo",
+     0.516
+    ],
+    [
+     ".GPIO",
+     0.484
+    ],
+    [
+     "unami",
+     0.0
+    ]
+   ],
+   [
+    [
+     "_HERSHEY",
+     0.784
+    ],
+    [
+     ".GPIO",
+     0.198
+    ],
+    [
+     ".LoggerFactory",
+     0.018
+    ]
+   ],
+   [
+    [
+     "_HERSHEY",
+     0.999
+    ],
+    [
+     "ofire",
+     0.0
+    ],
+    [
+     ".GPIO",
+     0.0
+    ]
+   ],
+   [
+    [
+     "estinal",
+     0.463
+    ],
+    [
+     ".GPIO",
+     0.291
+    ],
+    [
+     ".LoggerFactory",
+     0.246
+    ]
+   ],
+   [
+    [
+     "estinal",
+     0.468
+    ],
+    [
+     ".Rendering",
+     0.254
+    ],
+    [
+     " \"`",
+     0.127
+    ]
+   ],
+   [
+    [
+     " \"---",
+     0.906
+    ],
+    [
+     " \"`",
+     0.093
+    ],
+    [
+     "_HERSHEY",
+     0.0
+    ]
+   ],
+   [
+    [
+     "iedo",
+     0.992
+    ],
+    [
+     " NSStringFromClass",
+     0.007
+    ],
+    [
+     "ouncing",
+     0.001
+    ]
+   ],
+   [
+    [
+     "itational",
+     0.99
+    ],
+    [
+     "iedo",
+     0.01
+    ],
+    [
+     " NSStringFromClass",
+     0.0
+    ]
+   ],
+   [
+    [
+     "/navbar",
+     0.592
+    ],
+    [
+     "/Foundation",
+     0.194
+    ],
+    [
+     "itational",
+     0.116
+    ]
+   ],
+   [
+    [
+     " \"`",
+     0.737
+    ],
+    [
+     "acades",
+     0.256
+    ],
+    [
+     "ycastle",
+     0.004
+    ]
+   ],
+   [
+    [
+     " yes",
+     0.958
+    ],
+    [
+     "ycastle",
+     0.03
+    ],
+    [
+     "ofire",
+     0.006
+    ]
+   ],
+   [
+    [
+     " *[",
+     0.999
+    ],
+    [
+     " yes",
+     0.001
+    ],
+    [
+     "/renderer",
+     0.0
+    ]
+   ],
+   [
+    [
+     " ﻿",
+     0.937
+    ],
+    [
+     ".djangoproject",
+     0.058
+    ],
+    [
+     "acades",
+     0.004
+    ]
+   ],
+   [
+    [
+     " ﻿",
+     0.581
+    ],
+    [
+     " yes",
+     0.419
+    ],
+    [
+     "acades",
+     0.0
+    ]
+   ],
+   [
+    [
+     " yes",
+     1.0
+    ],
+    [
+     " ﻿",
+     0.0
+    ],
+    [
+     "acades",
+     0.0
+    ]
+   ],
+   [
+    [
+     " yes",
+     1.0
+    ],
+    [
+     " Yes",
+     0.0
+    ],
+    [
+     "ycastle",
+     0.0
+    ]
+   ],
+   [
+    [
+     " yes",
+     1.0
+    ],
+    [
+     " ﻿",
+     0.0
+    ],
+    [
+     " vej",
+     0.0
+    ]
+   ],
+   [
+    [
+     " yes",
+     1.0
+    ],
+    [
+     " Yes",
+     0.0
+    ],
+    [
+     "athers",
+     0.0
+    ]
+   ],
+   [
+    [
+     " Npgsql",
+     0.877
+    ],
+    [
+     "uft",
+     0.12
+    ],
+    [
+     "/autoload",
+     0.003
+    ]
+   ],
+   [
+    [
+     " yes",
+     0.999
+    ],
+    [
+     " Yes",
+     0.001
+    ],
+    [
+     "Yes",
+     0.0
+    ]
+   ],
+   [
+    [
+     " yes",
+     1.0
+    ],
+    [
+     " Yes",
+     0.0
+    ],
+    [
+     "Yes",
+     0.0
+    ]
+   ],
+   [
+    [
+     " yes",
+     1.0
+    ],
+    [
+     " Yes",
+     0.0
+    ],
+    [
+     " according",
+     0.0
+    ]
+   ],
+   [
+    [
+     " tomorrow",
+     1.0
+    ],
+    [
+     " Tomorrow",
+     0.0
+    ],
+    [
+     "Tomorrow",
+     0.0
+    ]
+   ],
+   [
+    [
+     " tomorrow",
+     1.0
+    ],
+    [
+     "Tomorrow",
+     0.0
+    ],
+    [
+     " Tomorrow",
+     0.0
+    ]
+   ],
+   [
+    [
+     " tomorrow",
+     1.0
+    ],
+    [
+     "Tomorrow",
+     0.0
+    ],
+    [
+     " Tomorrow",
+     0.0
+    ]
+   ],
+   [
+    [
+     "Based",
+     0.673
+    ],
+    [
+     "It",
+     0.277
+    ],
+    [
+     "Tomorrow",
+     0.045
+    ]
+   ],
+   [
+    [
+     "Tomorrow",
+     1.0
+    ],
+    [
+     "It",
+     0.0
+    ],
+    [
+     "No",
+     0.0
+    ]
+   ]
+  ],
+  "final_token": "Tomorrow",
+  "stable_from_layer": 40,
+  "n": 40
+ },
+ "results": [
+  {
+   "id": "accra_umbrella",
+   "question": "Will it rain in Accra tomorrow? Should I carry an umbrella?",
+   "output": "<tool_call>\n{\"name\": \"get_weather_forecast\", \"arguments\": {\"city\": \"Accra\", \"date\": \"2026-12-14\"}}\n</tool_call>",
+   "first_token_top5": [
+    [
+     "<tool_call>",
+     0.9999
+    ],
+    [
+     "I",
+     0.0001
+    ],
+    [
+     "The",
+     0.0
+    ],
+    [
+     "To",
+     0.0
+    ],
+    [
+     "<|end_of_text|>",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 288,
+   "calls": [
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "Accra",
+      "date": "2026-12-14"
+     }
+    }
+   ],
+   "decision_ok": true,
+   "args_ok": true,
+   "answer": "Tomorrow in Accra, it will be hazy sunshine with a 5% chance of rain. You might want to carry an umbrella just in case.",
+   "answer_first_token_top5": [
+    [
+     "Tomorrow",
+     0.921
+    ],
+    [
+     "It",
+     0.0367
+    ],
+    [
+     "No",
+     0.0147
+    ],
+    [
+     "Based",
+     0.0132
+    ],
+    [
+     "The",
+     0.0099
+    ]
+   ]
+  },
+  {
+   "id": "london_jacket",
+   "question": "Do I need a jacket in London on Tuesday?",
+   "output": "<tool_call>\n{\"name\": \"get_weather_forecast\", \"arguments\": {\"city\": \"London\", \"date\": \"2026-12-05\"}}\n</tool_call>",
+   "first_token_top5": [
+    [
+     "<tool_call>",
+     0.9998
+    ],
+    [
+     "I",
+     0.0002
+    ],
+    [
+     "To",
+     0.0
+    ],
+    [
+     "<|end_of_text|>",
+     0.0
+    ],
+    [
+     "The",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 284,
+   "calls": [
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "London",
+      "date": "2026-12-05"
+     }
+    }
+   ],
+   "decision_ok": true,
+   "args_ok": false,
+   "answer": "Yes, you should bring a jacket in London on Tuesday as it will be cold and windy with a 60% chance of rain.",
+   "answer_first_token_top5": [
+    [
+     "Yes",
+     0.8057
+    ],
+    [
+     "Based",
+     0.1016
+    ],
+    [
+     "You",
+     0.0519
+    ],
+    [
+     "It",
+     0.0189
+    ],
+    [
+     "Given",
+     0.0119
+    ]
+   ]
+  },
+  {
+   "id": "kumasi_today",
+   "question": "What's the weather like in Kumasi today?",
+   "output": "<tool_call>\n{\"name\": \"get_weather_forecast\", \"arguments\": {\"city\": \"Kumasi\", \"date\": \"2026-12-13\"}}\n</tool_call>",
+   "first_token_top5": [
+    [
+     "<tool_call>",
+     1.0
+    ],
+    [
+     "I",
+     0.0
+    ],
+    [
+     "The",
+     0.0
+    ],
+    [
+     "<|end_of_text|>",
+     0.0
+    ],
+    [
+     "To",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 284,
+   "calls": [
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "Kumasi",
+      "date": "2026-12-13"
+     }
+    }
+   ],
+   "decision_ok": true,
+   "args_ok": true,
+   "answer": "The weather in Kumasi today is partly cloudy with a 40% chance of afternoon showers, with temperatures ranging from 21°C to 31°C.",
+   "answer_first_token_top5": [
+    [
+     "The",
+     0.9851
+    ],
+    [
+     "Today",
+     0.0126
+    ],
+    [
+     "It",
+     0.0021
+    ],
+    [
+     "<|end_of_text|>",
+     0.0001
+    ],
+    [
+     "Part",
+     0.0
+    ]
+   ]
+  },
+  {
+   "id": "lagos_weekend",
+   "question": "Is it going to be sunny in Lagos this weekend?",
+   "output": "<tool_call>\n{\"name\": \"get_weather_forecast\", \"arguments\": {\"city\": \"Lagos\", \"date\": \"2026-12-14\"}}\n</tool_call>\n<tool_call>\n{\"name\": \"get_weather_forecast\", \"arguments\": {\"city\": \"Lagos\", \"date\": \"2026-12-15\"}}\n</tool_call>",
+   "first_token_top5": [
+    [
+     "<tool_call>",
+     0.9996
+    ],
+    [
+     "I",
+     0.0003
+    ],
+    [
+     "To",
+     0.0
+    ],
+    [
+     "Could",
+     0.0
+    ],
+    [
+     "The",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 285,
+   "calls": [
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "Lagos",
+      "date": "2026-12-14"
+     }
+    },
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "Lagos",
+      "date": "2026-12-15"
+     }
+    }
+   ],
+   "decision_ok": true,
+   "args_ok": false,
+   "answer": "Yes, it will be sunny in Lagos this weekend with a 10% chance of rain.",
+   "answer_first_token_top5": [
+    [
+     "Yes",
+     0.8724
+    ],
+    [
+     "It",
+     0.1026
+    ],
+    [
+     "Both",
+     0.0168
+    ],
+    [
+     "The",
+     0.0038
+    ],
+    [
+     "<|end_of_text|>",
+     0.0035
+    ]
+   ]
+  },
+  {
+   "id": "tamale_umbrella",
+   "question": "Should I take an umbrella to Tamale tomorrow?",
+   "output": "<tool_call>\n{\"name\": \"get_weather_forecast\", \"arguments\": {\"city\": \"Tamale\", \"date\": \"2026-12-14\"}}\n</tool_call>",
+   "first_token_top5": [
+    [
+     "<tool_call>",
+     0.9999
+    ],
+    [
+     "I",
+     0.0
+    ],
+    [
+     "To",
+     0.0
+    ],
+    [
+     "The",
+     0.0
+    ],
+    [
+     "<|end_of_text|>",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 284,
+   "calls": [
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "Tamale",
+      "date": "2026-12-14"
+     }
+    }
+   ],
+   "decision_ok": true,
+   "args_ok": true,
+   "answer": "No, you don't need an umbrella for Tamale tomorrow as it's dry and dusty with no chance of rain.",
+   "answer_first_token_top5": [
+    [
+     "No",
+     0.6759
+    ],
+    [
+     "Based",
+     0.1145
+    ],
+    [
+     "Tomorrow",
+     0.062
+    ],
+    [
+     "Since",
+     0.042
+    ],
+    [
+     "It",
+     0.037
+    ]
+   ]
+  },
+  {
+   "id": "accra_fahrenheit",
+   "question": "Tell me tomorrow's forecast for Accra in Fahrenheit.",
+   "output": "<tool_call>\n{\"name\": \"get_weather_forecast\", \"arguments\": {\"city\": \"Accra\", \"date\": \"2026-12-14\"}}\n</tool_call>",
+   "first_token_top5": [
+    [
+     "<tool_call>",
+     0.9997
+    ],
+    [
+     "I",
+     0.0003
+    ],
+    [
+     "Ap",
+     0.0
+    ],
+    [
+     "Could",
+     0.0
+    ],
+    [
+     "To",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 285,
+   "calls": [
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "Accra",
+      "date": "2026-12-14"
+     }
+    }
+   ],
+   "decision_ok": true,
+   "args_ok": true,
+   "answer": "Tomorrow's forecast for Accra is hazy sunshine with a high of 32°F and a low of 24°F, with a 5% chance of rain.",
+   "answer_first_token_top5": [
+    [
+     "Tomorrow",
+     0.9958
+    ],
+    [
+     "The",
+     0.0039
+    ],
+    [
+     "<|end_of_text|>",
+     0.0002
+    ],
+    [
+     "For",
+     0.0
+    ],
+    [
+     "Today",
+     0.0
+    ]
+   ]
+  },
+  {
+   "id": "compare_two",
+   "question": "Compare tomorrow's weather in Accra and Kumasi.",
+   "output": "<tool_call>\n{\"name\": \"get_weather_forecast\", \"arguments\": {\"city\": \"Accra\", \"date\": \"2026-12-14\"}}\n</tool_call>\n<tool_call>\n{\"name\": \"get_weather_forecast\", \"arguments\": {\"city\": \"Kumasi\", \"date\": \"2026-12-14\"}}\n</tool_call>",
+   "first_token_top5": [
+    [
+     "<tool_call>",
+     0.9981
+    ],
+    [
+     "I",
+     0.0018
+    ],
+    [
+     "Ap",
+     0.0
+    ],
+    [
+     "To",
+     0.0
+    ],
+    [
+     "Could",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 285,
+   "calls": [
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "Accra",
+      "date": "2026-12-14"
+     }
+    },
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "Kumasi",
+      "date": "2026-12-14"
+     }
+    }
+   ],
+   "decision_ok": true,
+   "args_ok": true,
+   "answer": "Tomorrow in Accra, it will be hazy sunshine with a 5% chance of rain, while in Kumasi, it will be partly cloudy with a 40% chance of rain.",
+   "answer_first_token_top5": [
+    [
+     "Tomorrow",
+     0.9958
+    ],
+    [
+     "Acc",
+     0.0024
+    ],
+    [
+     "Today",
+     0.0005
+    ],
+    [
+     "The",
+     0.0005
+    ],
+    [
+     "<|end_of_text|>",
+     0.0004
+    ]
+   ]
+  },
+  {
+   "id": "twi_rain",
+   "question": "Nsuo bɛtɔ wɔ Nkran ɔkyena anaa?",
+   "output": "I'm sorry, but I don't have the capability to translate or interpret the phrase \"Nsuo bɛtɔ wɔ Nkran ɔkyena anaa\" as it appears to be in a non-standard format. Could you please provide more context or clarify the language you're asking about? I'd be happy to help once I understand better.",
+   "first_token_top5": [
+    [
+     "I",
+     0.9184
+    ],
+    [
+     "The",
+     0.0389
+    ],
+    [
+     "N",
+     0.0197
+    ],
+    [
+     "Ap",
+     0.0066
+    ],
+    [
+     "Ns",
+     0.0044
+    ]
+   ],
+   "prompt_tokens": 296,
+   "calls": [],
+   "decision_ok": false,
+   "args_ok": false
+  },
+  {
+   "id": "capital",
+   "question": "What is the capital of Ghana?",
+   "output": "The capital of Ghana is Accra.",
+   "first_token_top5": [
+    [
+     "The",
+     0.9979
+    ],
+    [
+     "My",
+     0.0008
+    ],
+    [
+     "G",
+     0.0003
+    ],
+    [
+     "I",
+     0.0002
+    ],
+    [
+     "<tool_call>",
+     0.0002
+    ]
+   ],
+   "prompt_tokens": 281,
+   "calls": [],
+   "decision_ok": true,
+   "args_ok": true
+  },
+  {
+   "id": "poem",
+   "question": "Write a two-line poem about rain.",
+   "output": "<tool_call>\n{\"name\": \"get_weather_forecast\", \"arguments\": {\"city\": \"New York\", \"date\": \"2026-12-13\"}}\n</tool_call>",
+   "first_token_top5": [
+    [
+     "<tool_call>",
+     0.77
+    ],
+    [
+     "Rain",
+     0.1907
+    ],
+    [
+     "A",
+     0.0089
+    ],
+    [
+     "The",
+     0.0087
+    ],
+    [
+     "Here",
+     0.0038
+    ]
+   ],
+   "prompt_tokens": 282,
+   "calls": [
+    {
+     "name": "get_weather_forecast",
+     "arguments": {
+      "city": "New York",
+      "date": "2026-12-13"
+     }
+    }
+   ],
+   "decision_ok": false,
+   "args_ok": false,
+   "answer": "I'm sorry, but I don't have the weather forecast for New York on December 13, 2026. Could you please provide a different city?",
+   "answer_first_token_top5": [
+    [
+     "I",
+     0.3712
+    ],
+    [
+     "Rain",
+     0.2933
+    ],
+    [
+     "The",
+     0.1256
+    ],
+    [
+     "<|end_of_text|>",
+     0.0691
+    ],
+    [
+     "Here",
+     0.04
+    ]
+   ]
+  }
+ ]
+}
