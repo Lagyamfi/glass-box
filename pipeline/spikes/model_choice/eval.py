@@ -84,6 +84,10 @@ def parse_calls_any(text):
             calls.append({"name": j["name"], "arguments": j.get("arguments") or j.get("parameters") or {}})
         except Exception:
             pass
+    if not calls:  # Gemma 4: call:name{key:<|"|>value<|"|>,...}
+        for m in re.finditer(r"call:(get_weather_forecast)\{(.*?)\}", text, re.S):
+            args = dict(re.findall(r'(\w+):<\|"\|>(.*?)<\|"\|>', m.group(2)))
+            calls.append({"name": m.group(1), "arguments": args})
     if not calls:
         for m in PY_CALL.finditer(text):
             args = dict(re.findall(r'(\w+)\s*=\s*["\']([^"\']*)["\']', m.group(2)))

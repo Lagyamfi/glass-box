@@ -105,3 +105,20 @@ Logit lens on the first word of the Accra answer (top guess at every 4th layer):
 
 Material for the site from this spike: the repetition-penalty effect on tool use, the Qwen3.5-0.8B
 contradiction, and the "Yes" in Qwen2.5's middle layers.
+
+## Addendum (14 Dec): models that run in the browser
+
+Goal: a model visitors' browsers can run (WebGPU via transformers.js / onnxruntime-web), so live features
+need no GPU server. Same 10-prompt eval; download sizes are the 4-bit web builds on the Hub.
+
+| Model | Tool decisions | Args right | Architecture | Web download | Notes |
+|---|---|---|---|---|---|
+| **LFM3 1.7B** (Liquid) | **10/10** | **8/10** | hybrid: 12 convolution + 12 attention layers | ~1.1 GB | Only model to handle the Twi question (read "Nkran" as Accra). Converted °C to °F correctly. Leaks `</think>` into plain answers (template detail). |
+| **Gemma 4 E2B** (Google) | 9/10 | 7/10 | attention only (local + global), per-layer embeddings; 5.1B stored params | ~1.5 GB+ | Own tool-call format; first scored 2/10 until the parser learned it. Official WebGPU demo exists. |
+| **Granite 4.0 1B** (IBM) | 8/10 | 6/10 | standard transformer, 40 layers | ~1.25 GB | Called the weather tool for a poem (New York). Relabelled °C as °F without converting. |
+| Qwen3.5 0.8B | 6/10 | 5/10 | hybrid | ~0.6 GB | |
+| Qwen3 0.6B | 5/10 | 4/10 | standard, 28 layers | ~0.57 GB | |
+
+Standard web builds only output next-token probabilities. Layer-by-layer guesses and attention need our own
+export with extra outputs (as Transformer Explainer did for GPT-2), which is simplest for standard transformers.
+Gemma 4's second step (answers after the tool result) still needs a re-run with the fixed parser.

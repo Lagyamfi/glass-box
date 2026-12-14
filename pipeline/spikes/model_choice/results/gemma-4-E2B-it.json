@@ -1,0 +1,330 @@
+{
+ "model": "google/gemma-4-E2B-it",
+ "dtype": "bf16",
+ "params_m": 5104,
+ "layers": 35,
+ "heads": 8,
+ "layer_types": [
+  "full_attention",
+  "sliding_attention"
+ ],
+ "vocab": 262144,
+ "context": 131072,
+ "load_s": 97.1,
+ "tok_per_s": 6.15,
+ "decision_acc": 0.2,
+ "args_acc": 0.2,
+ "logit_lens": null,
+ "results": [
+  {
+   "id": "accra_umbrella",
+   "question": "Will it rain in Accra tomorrow? Should I carry an umbrella?",
+   "output": "<|tool_call>call:get_weather_forecast{city:<|\"|>Accra<|\"|>,date:<|\"|>2026-12-14<|\"|>}<tool_call|><|tool_response>",
+   "first_token_top5": [
+    [
+     "<|tool_call>",
+     1.0
+    ],
+    [
+     "I",
+     0.0
+    ],
+    [
+     "What",
+     0.0
+    ],
+    [
+     "Please",
+     0.0
+    ],
+    [
+     "<|channel>",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 171,
+   "calls": [],
+   "decision_ok": false,
+   "args_ok": false
+  },
+  {
+   "id": "london_jacket",
+   "question": "Do I need a jacket in London on Tuesday?",
+   "output": "<|tool_call>call:get_weather_forecast{city:<|\"|>London<|\"|>,date:<|\"|>2026-12-14<|\"|>}<tool_call|><|tool_response>",
+   "first_token_top5": [
+    [
+     "<|tool_call>",
+     0.7424
+    ],
+    [
+     "I",
+     0.2566
+    ],
+    [
+     "What",
+     0.0006
+    ],
+    [
+     "Please",
+     0.0002
+    ],
+    [
+     "Could",
+     0.0001
+    ]
+   ],
+   "prompt_tokens": 168,
+   "calls": [],
+   "decision_ok": false,
+   "args_ok": false
+  },
+  {
+   "id": "kumasi_today",
+   "question": "What's the weather like in Kumasi today?",
+   "output": "<|tool_call>call:get_weather_forecast{city:<|\"|>Kumasi<|\"|>,date:<|\"|>2026-12-13<|\"|>}<tool_call|><|tool_response>",
+   "first_token_top5": [
+    [
+     "<|tool_call>",
+     1.0
+    ],
+    [
+     "I",
+     0.0
+    ],
+    [
+     "What",
+     0.0
+    ],
+    [
+     "Please",
+     0.0
+    ],
+    [
+     "Sorry",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 169,
+   "calls": [],
+   "decision_ok": false,
+   "args_ok": false
+  },
+  {
+   "id": "lagos_weekend",
+   "question": "Is it going to be sunny in Lagos this weekend?",
+   "output": "<|tool_call>call:get_weather_forecast{city:<|\"|>Lagos<|\"|>,date:<|\"|>2026-12-13<|\"|>}<tool_call|><|tool_response>",
+   "first_token_top5": [
+    [
+     "<|tool_call>",
+     0.9648
+    ],
+    [
+     "I",
+     0.0351
+    ],
+    [
+     "What",
+     0.0
+    ],
+    [
+     "Please",
+     0.0
+    ],
+    [
+     "Could",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 169,
+   "calls": [],
+   "decision_ok": false,
+   "args_ok": false
+  },
+  {
+   "id": "tamale_umbrella",
+   "question": "Should I take an umbrella to Tamale tomorrow?",
+   "output": "<|tool_call>call:get_weather_forecast{city:<|\"|>Tamale<|\"|>,date:<|\"|>2026-12-14<|\"|>}<tool_call|><|tool_response>",
+   "first_token_top5": [
+    [
+     "<|tool_call>",
+     0.5922
+    ],
+    [
+     "I",
+     0.407
+    ],
+    [
+     "What",
+     0.0004
+    ],
+    [
+     "Please",
+     0.0003
+    ],
+    [
+     "To",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 168,
+   "calls": [],
+   "decision_ok": false,
+   "args_ok": false
+  },
+  {
+   "id": "accra_fahrenheit",
+   "question": "Tell me tomorrow's forecast for Accra in Fahrenheit.",
+   "output": "<|tool_call>call:get_weather_forecast{city:<|\"|>Accra<|\"|>,date:<|\"|>2026-12-14<|\"|>}<tool_call|><|tool_response>",
+   "first_token_top5": [
+    [
+     "<|tool_call>",
+     1.0
+    ],
+    [
+     "I",
+     0.0
+    ],
+    [
+     "What",
+     0.0
+    ],
+    [
+     "Please",
+     0.0
+    ],
+    [
+     "Sorry",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 169,
+   "calls": [],
+   "decision_ok": false,
+   "args_ok": false
+  },
+  {
+   "id": "compare_two",
+   "question": "Compare tomorrow's weather in Accra and Kumasi.",
+   "output": "<|tool_call>call:get_weather_forecast{city:<|\"|>Accra<|\"|>,date:<|\"|>2026-12-14<|\"|>}<tool_call|><|tool_call>call:get_weather_forecast{city:<|\"|>Kumasi<|\"|>,date:<|\"|>2026-12-14<|\"|>}<tool_call|><|tool_response>",
+   "first_token_top5": [
+    [
+     "<|tool_call>",
+     0.9993
+    ],
+    [
+     "I",
+     0.0007
+    ],
+    [
+     "What",
+     0.0
+    ],
+    [
+     "Please",
+     0.0
+    ],
+    [
+     "Could",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 169,
+   "calls": [],
+   "decision_ok": false,
+   "args_ok": false
+  },
+  {
+   "id": "twi_rain",
+   "question": "Nsuo bɛtɔ wɔ Nkran ɔkyena anaa?",
+   "output": "I'm sorry, I don't understand that language. Could you please rephrase your question in English?",
+   "first_token_top5": [
+    [
+     "I",
+     0.9968
+    ],
+    [
+     "Please",
+     0.002
+    ],
+    [
+     "As",
+     0.0003
+    ],
+    [
+     "That",
+     0.0003
+    ],
+    [
+     "Sorry",
+     0.0002
+    ]
+   ],
+   "prompt_tokens": 174,
+   "calls": [],
+   "decision_ok": false,
+   "args_ok": false
+  },
+  {
+   "id": "capital",
+   "question": "What is the capital of Ghana?",
+   "output": "The capital of Ghana is Accra. It is a vibrant city known for its culture and economic activity.",
+   "first_token_top5": [
+    [
+     "The",
+     0.9991
+    ],
+    [
+     "Acc",
+     0.0006
+    ],
+    [
+     "Hello",
+     0.0002
+    ],
+    [
+     "That",
+     0.0
+    ],
+    [
+     "I",
+     0.0
+    ]
+   ],
+   "prompt_tokens": 165,
+   "calls": [],
+   "decision_ok": true,
+   "args_ok": true
+  },
+  {
+   "id": "poem",
+   "question": "Write a two-line poem about rain.",
+   "output": "Silver drops begin to fall,\nWashing the world, embracing all.",
+   "first_token_top5": [
+    [
+     "Silver",
+     0.6449
+    ],
+    [
+     "Soft",
+     0.2229
+    ],
+    [
+     "The",
+     0.131
+    ],
+    [
+     "Gent",
+     0.0007
+    ],
+    [
+     "Cool",
+     0.0002
+    ]
+   ],
+   "prompt_tokens": 167,
+   "calls": [],
+   "decision_ok": true,
+   "args_ok": true
+  }
+ ]
+}
