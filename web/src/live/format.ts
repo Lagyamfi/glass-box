@@ -4,6 +4,8 @@ export interface WebModelMeta {
   format: "glassbox-web-model/0.1";
   source_model: string;
   graph: string;
+  /** External weights file next to the graph. */
+  data?: string | null;
   layers: number;
   heads: number;
   top_k: number;

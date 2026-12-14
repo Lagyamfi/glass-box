@@ -73,7 +73,9 @@ def quantize(fp32: pathlib.Path) -> pathlib.Path:
     import onnx
     from onnxruntime.quantization.matmul_nbits_quantizer import MatMulNBitsQuantizer
 
-    q = MatMulNBitsQuantizer(onnx.load(str(fp32)), block_size=32, is_symmetric=True)
+    # Gather too: the vocabulary table (100k x 2048) would otherwise stay at 32 bits (~820 MB).
+    q = MatMulNBitsQuantizer(onnx.load(str(fp32)), block_size=32, is_symmetric=True,
+                             op_types_to_quantize=("MatMul", "Gather"), quant_axes=(("MatMul", 0), ("Gather", 1)))
     q.process()
     out = fp32.with_name("glassbox_q4.onnx")
     q.model.save_model_to_file(str(out), use_external_data_format=True)
@@ -137,6 +139,7 @@ def main(argv: list[str] | None = None) -> None:
     model.config.save_pretrained(a.out)
     meta = {
         "format": "glassbox-web-model/0.1", "source_model": a.model, "graph": final.name,
+        "data": next((p.name for p in final.parent.glob(final.name + "*") if p.name != final.name), None),
         "layers": model.config.num_hidden_layers, "heads": model.config.num_attention_heads,
         "top_k": TOP_K, "lens_k": LENS_K, "quantized": not a.no_quantize, "check": check,
         "outputs": {"final_logprobs": "[K]", "final_ids": "[K]", "lens_logprobs": "[L+1, k]", "lens_ids": "[L+1, k]",

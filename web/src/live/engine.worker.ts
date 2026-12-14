@@ -47,7 +47,8 @@ async function load(base: string) {
   tokenizer = await AutoTokenizer.from_pretrained(".");
 
   const graphUrl = `${root}/onnx/${meta.graph}`;
-  const dataUrl = `${graphUrl}_data`;
+  const dataName = meta.data ?? `${meta.graph}_data`;
+  const dataUrl = `${root}/onnx/${dataName}`;
   const sizes = await Promise.all([graphUrl, dataUrl].map(async (u) => Number((await fetch(u, { method: "HEAD" })).headers.get("content-length") ?? 0)));
   const total = sizes[0] + sizes[1];
   let loaded = 0;
@@ -58,7 +59,7 @@ async function load(base: string) {
   const providers = hasGpu ? ["webgpu", "wasm"] : ["wasm"];
   session = await ort.InferenceSession.create(graph, {
     executionProviders: providers,
-    externalData: [{ path: `${meta.graph}_data`, data }],
+    externalData: [{ path: dataName, data }],
   });
   post({ type: "ready", meta, backend: hasGpu ? "webgpu" : "wasm" });
 }
