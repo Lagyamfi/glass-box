@@ -153,27 +153,59 @@ def main(argv: list[str] | None = None) -> None:
     out = a.out or a.trace.with_name(a.trace.stem + ".internals.json")
     lens = Lens(trace.model.id, a.dtype)
 
-    internals = compute(lens, trace, a.focus)
+    partial = out.with_name(out.name + ".partial")
+    internals = compute(lens, trace, a.focus, checkpoint=partial)
     write(internals, trace, a.trace, out)
+    partial.unlink(missing_ok=True)
 
 
-def compute(lens: "Lens", trace: Trace, focus: list[str]) -> Internals:
+class Checkpoint:
+    """Saves finished pieces so a long run can resume after the machine restarts."""
+
+    def __init__(self, path: pathlib.Path | None):
+        self.path = path
+        self.data = json.loads(path.read_text()) if path and path.exists() else {"calls": {}, "ablations": {}}
+        if self.data["calls"] or self.data["ablations"]:
+            print(f"  resuming: {len(self.data['calls'])} calls and {len(self.data['ablations'])} tests already done",
+                  file=sys.stderr)
+
+    def get(self, kind: str, key: str, model):
+        raw = self.data[kind].get(key)
+        return model.model_validate(raw) if raw else None
+
+    def put(self, kind: str, key: str, value) -> None:
+        self.data[kind][key] = value.model_dump(by_alias=True)
+        if self.path:
+            self.path.write_text(json.dumps(self.data))
+
+
+def compute(lens: "Lens", trace: Trace, focus: list[str], checkpoint: pathlib.Path | None = None) -> Internals:
     """Logit lens and attention for every model call, plus leave-one-out for each focus step."""
     calls = {e.id: e for e in trace.events if e.type == "model_call"}
+    ck = Checkpoint(checkpoint)
     results = []
     for c in calls.values():
+        done = ck.get("calls", c.id, CallInternals)
+        if done:
+            results.append(done)
+            continue
         t0 = time.time()
         ci = lens.call_internals(c)
         agree = sum(s.lens[-1][0][0] == st.token.text for s, st in zip(ci.steps, c.output.steps))
         print(f"  {c.id}: {len(ci.steps)} steps, final layer agrees with the recording on {agree}/{len(ci.steps)} "
               f"({time.time() - t0:.0f}s)", file=sys.stderr)
         results.append(ci)
+        ck.put("calls", c.id, ci)
 
     ablations = []
     for spec in focus:
-        cid, _, what = spec.partition("@")
-        call = calls[cid]
-        ablations.append(lens.ablation(call, find_step(call, what)))
+        done = ck.get("ablations", spec, Ablation)
+        if not done:
+            cid, _, what = spec.partition("@")
+            call = calls[cid]
+            done = lens.ablation(call, find_step(call, what))
+            ck.put("ablations", spec, done)
+        ablations.append(done)
 
     return Internals(trace_id=trace.id, model_id=trace.model.id, lens_top_k=LENS_K, attention_top_k=ATTN_K,
                      notes=NOTES, calls=results, ablations=ablations)

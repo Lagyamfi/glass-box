@@ -1,3 +1,3 @@
 # The engine, pinned to a commit of github.com/Lagyamfi/glass-box. Bump the hash to deploy a new version.
-glassbox[ml] @ git+https://github.com/Lagyamfi/glass-box@edc06c6c587186cdcb036474d85a20c0d127a242#subdirectory=pipeline
+glassbox[ml] @ git+https://github.com/Lagyamfi/glass-box@e009f3c098d1aa5ede6934bca04ef95c62480f17#subdirectory=pipeline
 torch==2.9.1

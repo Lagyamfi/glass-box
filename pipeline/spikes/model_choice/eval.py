@@ -53,7 +53,11 @@ WEATHER = {
 dtype = torch.bfloat16 if args.dtype == "bf16" else torch.float32
 t0 = time.time()
 tok = AutoTokenizer.from_pretrained(args.model)
-model = AutoModelForCausalLM.from_pretrained(args.model, dtype=dtype)
+try:
+    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=dtype)
+except (ValueError, KeyError):  # multimodal checkpoints (e.g. Gemma 4): load the full model, use text only
+    from transformers import AutoModelForImageTextToText
+    model = AutoModelForImageTextToText.from_pretrained(args.model, dtype=dtype)
 model.eval()
 load_s = time.time() - t0
 cfg = getattr(model.config, "text_config", model.config)
@@ -67,7 +71,29 @@ def render(msgs, gen=True):
         return tok.apply_chat_template(msgs, **kw)
 
 
+PY_CALL = re.compile(r"(get_weather_forecast)\s*\(([^)]*)\)")
+JSON_CALL = re.compile(r'\{[^{}]*"name"\s*:\s*"get_weather_forecast"[^{}]*\{[^{}]*\}[^{}]*\}')
+
+
+def parse_calls_any(text):
+    """Other families' formats: JSON with name/arguments|parameters anywhere, or a Python-style call."""
+    calls = []
+    for m in JSON_CALL.finditer(text):
+        try:
+            j = json.loads(m.group(0))
+            calls.append({"name": j["name"], "arguments": j.get("arguments") or j.get("parameters") or {}})
+        except Exception:
+            pass
+    if not calls:
+        for m in PY_CALL.finditer(text):
+            args = dict(re.findall(r'(\w+)\s*=\s*["\']([^"\']*)["\']', m.group(2)))
+            calls.append({"name": m.group(1), "arguments": args})
+    return calls
+
+
 def parse_calls(text):
+    if "<tool_call>" not in text:
+        return parse_calls_any(text)
     calls = []
     for body in re.findall(r"<tool_call>(.*?)(?:</tool_call>|$)", text, re.S):
         body = body.strip()
@@ -96,7 +122,7 @@ def gen(prompt):
     dt = time.time() - t
     new = out.sequences[0, ids["input_ids"].shape[1]:]
     text = tok.decode(new, skip_special_tokens=False)
-    for stop in ("<|im_end|>", "<end_of_turn>", "<|endoftext|>"):
+    for stop in ("<|im_end|>", "<end_of_turn>", "<|endoftext|>", "<|end_of_text|>", "<turn|>", "<|return|>"):
         text = text.split(stop)[0]
     p0 = torch.softmax(out.logits[0][0].float(), -1)
     top = torch.topk(p0, 5)
@@ -154,7 +180,10 @@ for sid, q, expect in SCENARIOS:
         r["answer"] = ans
         r["answer_first_token_top5"] = first2
         if sid == "accra_umbrella":
-            lens = logit_lens(prompt2)
+            try:
+                lens = logit_lens(prompt2)
+            except Exception as e:  # unusual architectures: skip the lens, keep the eval
+                print("logit lens skipped:", e, file=sys.stderr)
     results.append(r)
     print(f"[{sid}] decision_ok={r['decision_ok']} args_ok={r['args_ok']} first={first[:2]}", file=sys.stderr)
 
