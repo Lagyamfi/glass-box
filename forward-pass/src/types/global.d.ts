@@ -17,6 +17,10 @@ type ModelMetaData = {
 	layer_num: number;
 	attention_head_num: number;
 	dimension: number;
+	/** MLP width; GPT-2 uses 4 x dimension. */
+	mlp_dimension?: number;
+	/** Vocabulary size; 50,257 for GPT-2. */
+	vocab_size?: number;
 	chunkTotal?: number;
 };
 

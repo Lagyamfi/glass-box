@@ -20,6 +20,7 @@ EXAMPLES = [
     "Data visualization empowers users to",
     "Artificial Intelligence is transforming the",
 ]
+TOP_SHOWN = 50  # the explainer lists at most 50 candidates
 TOP = 200
 
 
@@ -47,6 +48,9 @@ def main() -> None:
             "raw": [[[round(float(v), 3) for v in raw[l, h].ravel()] for h in range(raw.shape[1])]
                     for l in range(raw.shape[0])],
             "top": [[int(i), round(float(logits[i]), 4)] for i in top],
+            # Display text of the leading candidates, so the page can draw the first prediction
+            # before the tokenizer has loaded.
+            "topTokens": [tok.decode([int(i)]) for i in top[:TOP_SHOWN]],
         }
         name = f"ex{n}"
         body = json.dumps(compact, separators=(",", ":"))

@@ -48,14 +48,14 @@
 			architectures.
 		</p>
 		<p>
-			GPT-2 family of models are prominent examples of text-generative Transformers. Transformer
-			Explainer is powered by the
-			<a href="https://huggingface.co/openai-community/gpt2" title="Hugging Face" target="_blank"
-				>GPT-2</a
-			>
-			(small) model which has 124 million parameters. While it is not the latest or most powerful Transformer
-			model, it shares many of the same architectural components and principles found in the current
-			state-of-the-art models making it an ideal starting point for understanding the basics.
+			This page (Glass Box's version of Transformer Explainer) runs IBM's
+			<a href="https://huggingface.co/ibm-granite/granite-4.0-1b" title="Hugging Face" target="_blank"
+				>Granite 4.0 1B</a
+			>, a 1.6-billion-parameter model released in 2025, compressed to 4 bits so it fits in your
+			browser. The original Transformer Explainer used GPT-2 (small, 2019). Granite follows the same
+			plan, with the refinements most current models share: rotary position encoding (RoPE),
+			RMSNorm, grouped-query attention and a gated MLP. The diagram keeps the classic GPT-2 layout;
+			the sections below say where Granite differs.
 		</p>
 	</div>
 
@@ -124,16 +124,16 @@
 				and <code>"visualization"</code> correspond to unique tokens, while the word
 				<code>"empowers"</code>
 				is split into two tokens. The full vocabulary of tokens is decided before training the model:
-				GPT-2's vocabulary has <code>50,257</code> unique tokens. Now that we split our input text into
+				Granite's vocabulary has <code>100,352</code> unique tokens. Now that we split our input text into
 				tokens with distinct IDs, we can obtain their vector representation from embeddings.
 			</p>
 		</div>
 		<div class="article-subsection" id="article-token-embedding">
 			<h3>Step 2. Token Embedding</h3>
 			<p>
-				GPT-2 (small) represents each token in the vocabulary as a 768-dimensional vector; the
+				Granite 4.0 1B represents each token in the vocabulary as a 2,048-dimensional vector; the
 				dimension of the vector depends on the model. These embedding vectors are stored in a matrix
-				of shape <code>(50,257, 768)</code>, containing approximately 39 million parameters! This
+				of shape <code>(100,352, 2048)</code>, containing approximately 205 million parameters! This
 				extensive matrix allows the model to assign semantic meaning to each token, in the sense
 				that tokens with similar usage or meaning in language are placed close together in this
 				high-dimensional space, while dissimilar tokens are farther apart.
@@ -144,7 +144,11 @@
 			<p>
 				The Embedding layer also encodes information about each token's position in the input
 				prompt. Different models use various methods for positional encoding. GPT-2 trains its own
-				positional encoding matrix from scratch, integrating it directly into the training process.
+				positional encoding matrix and adds it to the token embeddings here. Granite, like most
+				current models, adds nothing at this step: it uses rotary position encoding (RoPE), which
+				rotates each head's query and key vectors by an angle that grows with the token's position,
+				just before they are compared. Two tokens' attention score then depends on how far apart
+				they are, not on where they sit in the prompt.
 			</p>
 
 			<!-- <div class="article-subsection-l2">
@@ -192,9 +196,9 @@
 		<div class="article-subsection">
 			<h3>Step 4. Final Embedding</h3>
 			<p>
-				Finally, we sum the token and positional encodings to get the final embedding
-				representation. This combined representation captures both the semantic meaning of the
-				tokens and their position in the input sequence.
+				In GPT-2, the token and positional encodings are summed to get the final embedding. In
+				Granite the final embedding is the token embedding alone, multiplied by a constant
+				(<code>12</code>); position arrives later, inside attention.
 			</p>
 		</div>
 	</div>
@@ -208,8 +212,8 @@
 			such blocks that are stacked sequentially one after the other. The token representations
 			evolve through layers, from the first block to the last one, allowing the model to build up an
 			intricate understanding of each token. This layered approach leads to higher-order
-			representations of the input. The GPT-2 (small) model we are examining consists of <code
-				>12</code
+			representations of the input. The Granite 4.0 1B model we are examining consists of <code
+				>40</code
 			> such blocks.
 		</p>
 	</div>
@@ -280,8 +284,9 @@
 			<p>
 				<span class="q-color">Query</span>, <span class="k-color">key</span>, and
 				<span class="v-color">Value</span>
-				vectors are split into multiple heads—in GPT-2 (small)'s case, into
-				<code>12</code> heads. Each head processes a segment of the embeddings independently, capturing
+				vectors are split into multiple heads—in Granite 4.0 1B's case, into
+				<code>16</code> query heads that share <code>4</code> sets of keys and values
+				(grouped-query attention, which saves memory). Each head processes a segment of the embeddings independently, capturing
 				different syntactic and semantic relationships. This design facilitates parallel learning of
 				diverse linguistic features, enhancing the model's representational power.
 			</p>
@@ -330,7 +335,7 @@
 				The model uses the masked self-attention scores and multiplies them with the
 				<span class="v-color">Value</span> matrix to get the
 				<span class="purple-color">final output</span>
-				of the self-attention mechanism. GPT-2 has <code>12</code> self-attention heads, each capturing
+				of the self-attention mechanism. Granite has <code>16</code> self-attention heads, each capturing
 				different relationships between tokens. The outputs of these heads are concatenated and passed
 				through a linear projection.
 			</p>
@@ -351,25 +356,27 @@
 		<p>
 			After the multiple heads of self-attention capture the diverse relationships between the input
 			tokens, the concatenated outputs are passed through the Multilayer Perceptron (MLP) layer to
-			enhance the model's representational capacity. The MLP block consists of two linear
+			enhance the model's representational capacity. In GPT-2 the MLP block consists of two linear
 			transformations with a <a
 				href="https://en.wikipedia.org/wiki/Rectified_linear_unit#Gaussian-error_linear_unit_(GELU)"
 				>GELU</a
-			> activation function in between.
+			> activation function in between. Granite uses a gated version (SwiGLU): two linear
+			transformations run side by side, one passes through the SiLU activation and multiplies the
+			other, element by element, deciding how much of each value goes through.
 		</p>
 		<p>
-			The first linear transformation expands the dimensionality of the input four-fold from <code
-				>768</code
+			The first step expands the dimensionality of the input from <code
+				>2048</code
 			>
 			to
-			<code>3072</code>. This expansion step allows the model to project the token representations
+			<code>4096</code>. This expansion step allows the model to project the token representations
 			into a higher-dimensional space, where it can capture richer and more complex patterns that
 			may not be visible in the original dimension.
 		</p>
 		<p>
-			The second linear transformation then reduces the dimensionality back to the original size of <code
-				>768</code
-			>.This compression step brings the representations back to a manageable size while retaining
+			The final linear transformation then reduces the dimensionality back to the original size of <code
+				>2048</code
+			>. This compression step brings the representations back to a manageable size while retaining
 			the useful nonlinear transformations introduced in the expansion step.
 		</p>
 		<p>
@@ -384,7 +391,7 @@
 		<p>
 			After the input has been processed through all Transformer blocks, the output is passed
 			through the final linear layer to prepare it for token prediction. This layer projects the
-			final representations into a <code>50,257</code>
+			final representations into a <code>100,352</code>
 			dimensional space, where every token in the vocabulary has a corresponding value called
 			<code>logit</code>. Any token can be the next word, so this process allows us to simply rank
 			these tokens by their likelihood of being that next word. We then apply the softmax function
@@ -471,7 +478,9 @@
 				the activations are consistent. This normalization helps mitigate issues related to internal
 				covariate shift, allowing the model to learn more effectively and reducing the sensitivity
 				to the initial weights. Layer Normalization is applied twice in each Transformer block, once
-				before the self-attention mechanism and once before the MLP layer.
+				before the self-attention mechanism and once before the MLP layer. Granite uses RMSNorm, a
+				simpler variant that only rescales each vector to a standard size, without subtracting the
+				mean.
 			</p>
 		</div>
 		<div class="article-subsection" id="article-dropout">
@@ -483,7 +492,8 @@
 				model to learn more robust features and reduces dependency on specific neurons, helping the
 				network generalize better to new, unseen data. During model inference, dropout is
 				deactivated. This essentially means that we are using an ensemble of the trained
-				subnetworks, which leads to a better model performance.
+				subnetworks, which leads to a better model performance. Granite was trained without dropout,
+				so in this page the dropout steps leave the numbers unchanged.
 			</p>
 		</div>
 		<div class="article-subsection" id="article-residual">
@@ -495,7 +505,7 @@
 				networks. Essentially, residual connections are shortcuts that bypass one or more layers,
 				adding the input of a layer to its output. This helps mitigate the vanishing gradient
 				problem, making it easier to train deep networks with multiple Transformer blocks stacked on
-				top of each other. In GPT-2, residual connections are used twice within each Transformer
+				top of each other. In GPT-2 and Granite, residual connections are used twice within each Transformer
 				block: once before the MLP and once after, ensuring that gradients flow more easily, and
 				earlier layers receive sufficient updates during backpropagation.
 			</p>
@@ -549,14 +559,15 @@
 	<div class="article-section" data-click="article-implementation">
 		<h2>How is Transformer Explainer Implemented?</h2>
 		<p>
-			Transformer Explainer features a live GPT-2 (small) model running directly in the browser.
-			This model is derived from the PyTorch implementation of GPT by Andrej Karpathy's
+			The original Transformer Explainer runs a live GPT-2 (small) model, derived from Andrej
+			Karpathy's
 			<a href="https://github.com/karpathy/nanoGPT" title="Github" target="_blank"
 				>nanoGPT project</a
-			>
-			and has been converted to
+			>. This version runs Granite 4.0 1B, exported by Glass Box to
 			<a href="https://onnxruntime.ai/" title="ONNX" target="_blank">ONNX Runtime</a>
-			for seamless in-browser execution. The interface is built using JavaScript, with
+			with its weights compressed to 4 bits (about 1.2 GB, downloaded once and kept by your browser).
+			The export also returns every head's attention scores, so the diagram shows the model's real
+			numbers, not an illustration. The interface is built using JavaScript, with
 			<a href="https://kit.svelte.dev/" title="Svelte" target="_blank">Svelte</a>
 			as a front-end framework and
 			<a href="https://d3js.org/" title="D3" target="_blank">D3.js</a>

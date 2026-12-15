@@ -413,7 +413,7 @@
 				<Katex
 					displayMode
 					math={`
-	(Embedding_{1,1}×Weights_{1,1} + \\cdots + Embedding_{1,768}×Weights_{768,1})`}
+	(Embedding_{1,1}×Weights_{1,1} + \\cdots + Embedding_{1,${$modelMeta.dimension}}×Weights_{${$modelMeta.dimension},1})`}
 				/>
 			</span>
 			<span class="part2">
@@ -424,7 +424,7 @@
 			<Katex
 				displayMode
 				math={`
-	\\sum_{d=1}^{768} Embedding_{id} \\cdot Weights_{dj} + Bias_j = QKV_{ij} 
+	\\sum_{d=1}^{${$modelMeta.dimension}} Embedding_{id} \\cdot Weights_{dj} + Bias_j = QKV_{ij} 
 	`}
 			/>
 		</div>

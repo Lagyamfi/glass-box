@@ -35,13 +35,13 @@
 	// Glass Box: model and tokenizer locations are in ~/glassbox/config
 	import * as ort from 'onnxruntime-web/webgpu';
 	import { loadForwardPassModel } from '~/glassbox/loadModel';
-	import { TOKENIZER_REPO } from '~/glassbox/config';
+	import { tokenizerSource } from '~/glassbox/config';
 
 	import { adjustTemperature, runModel, fakeRunWithCachedData } from '~/utils/data';
 	import { fetchAndMergeChunks } from '~/utils/fetchChunks';
 	import WeightPopovers from '~/components/WeightPopovers.svelte';
 	import { fade } from 'svelte/transition';
-	import { AutoTokenizer } from '@xenova/transformers';
+	import { AutoTokenizer, env as tfEnv } from '@xenova/transformers';
 	import { ex0, ex1, ex2, ex3, ex4 } from '~/constants/examples';
 	import BlockTransition from '~/components/BlockTransition.svelte';
 	import QKV from '~/components/QKV.svelte';
@@ -55,7 +55,13 @@
 
 	// fetch model
 	onMount(async () => {
-		const tokenizer = await AutoTokenizer.from_pretrained(TOKENIZER_REPO);
+		const src = tokenizerSource();
+		tfEnv.allowLocalModels = false;
+		if (src.remoteHost) {
+			tfEnv.remoteHost = src.remoteHost;
+			tfEnv.remotePathTemplate = src.remotePathTemplate!;
+		}
+		const tokenizer = await AutoTokenizer.from_pretrained(src.id);
 		active = true;
 
 		const unsubscribe = subscribeInputs(tokenizer);

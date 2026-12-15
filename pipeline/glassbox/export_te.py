@@ -124,6 +124,28 @@ def main(argv: list[str] | None = None) -> None:
                               f"quantize(pathlib.Path({str(fp32)!r}), 'forward_pass_q4.onnx')"])
 
 
+def legacy_tokenizer(out: pathlib.Path) -> None:
+    """Rewrite the saved tokenizer in the older layout transformers.js 2.x reads.
+
+    The explainer page uses @xenova/transformers 2.17, which expects BPE merges as "a b" strings and a
+    tokenizer class it knows. Byte-level BPE vocabularies have no literal spaces, so the two layouts
+    hold the same merges.
+    """
+    path = out / "tokenizer.json"
+    t = json.loads(path.read_text())
+    merges = t["model"]["merges"]
+    if merges and isinstance(merges[0], list):
+        if any(" " in part for pair in merges for part in pair):
+            raise SystemExit("tokenizer has merges containing spaces; the legacy layout cannot hold them")
+        t["model"]["merges"] = [" ".join(pair) for pair in merges]
+        path.write_text(json.dumps(t, ensure_ascii=False))
+    cfg_path = out / "tokenizer_config.json"
+    tc = json.loads(cfg_path.read_text())
+    if tc.get("tokenizer_class") == "TokenizersBackend":
+        tc["tokenizer_class"] = "GPT2Tokenizer"
+        cfg_path.write_text(json.dumps(tc, ensure_ascii=False, indent=2))
+
+
 def write_meta(model_id: str, out: pathlib.Path, check_result: dict | None = None) -> None:
     """Tokenizer, config and glassbox-forward-pass.json (no weights needed)."""
     from transformers import AutoConfig, AutoTokenizer
@@ -131,6 +153,7 @@ def write_meta(model_id: str, out: pathlib.Path, check_result: dict | None = Non
     tok = AutoTokenizer.from_pretrained(model_id)
     cfg = AutoConfig.from_pretrained(model_id)
     tok.save_pretrained(out)
+    legacy_tokenizer(out)
     cfg.save_pretrained(out)
     meta = {
         "format": "glassbox-forward-pass/0.1", "source_model": model_id,

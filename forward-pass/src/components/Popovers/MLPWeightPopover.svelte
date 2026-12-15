@@ -358,7 +358,7 @@
 				/>
 			</div>
 
-			<div class="size">({$modelMeta.dimension}, {$modelMeta.dimension * 4})</div>
+			<div class="size">({$modelMeta.dimension}, {$modelMeta.mlp_dimension ?? $modelMeta.dimension * 4})</div>
 		</div>
 		<div class="operator"><div class="symbol plus">+</div></div>
 		<div class="matrix flex flex-col items-center">
@@ -378,7 +378,7 @@
 				colorScale={weightColorScale}
 				highlightRow={highlightCol}
 			/>
-			<div class="size">({$modelMeta.dimension * 4})</div>
+			<div class="size">({$modelMeta.mlp_dimension ?? $modelMeta.dimension * 4})</div>
 		</div>
 		<div class="operator">
 			<div class="symbol equal px-2">=</div>
@@ -408,7 +408,7 @@
 					{highlightRow}
 				/>
 			</div>
-			<div class="size">({tokenLen}, {$modelMeta.dimension * 4})</div>
+			<div class="size">({tokenLen}, {$modelMeta.mlp_dimension ?? $modelMeta.dimension * 4})</div>
 		</div>
 	</div>
 	<div class="formula">
@@ -417,7 +417,7 @@
 				<Katex
 					displayMode
 					math={`
-	(Emb_{1,1}×W_{1,1} + \\cdots + Emb_{1,768}×W_{768,1})`}
+	(Emb_{1,1}×W_{1,1} + \\cdots + Emb_{1,${$modelMeta.dimension}}×W_{${$modelMeta.dimension},1})`}
 				/>
 			</span>
 			<span class="part2">
@@ -428,7 +428,7 @@
 			<Katex
 				displayMode
 				math={`
-	\\sum_{d=1}^{768} Emb_{id} \\cdot Weights_{dj} + Bias_j = Expanded{ij} 
+	\\sum_{d=1}^{${$modelMeta.dimension}} Emb_{id} \\cdot Weights_{dj} + Bias_j = Expanded{ij} 
 	`}
 			/>
 		</div>

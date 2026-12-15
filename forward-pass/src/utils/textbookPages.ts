@@ -36,7 +36,7 @@ export const textPages: TextbookPage[] = [
 	{
 		id: 'what-is-transformer',
 		title: 'What is Transformer?',
-		content: `<p><strong>Transformer</strong> is the core architecture behind modern AI, powering models like ChatGPT and Gemini. Introduced in 2017, it revolutionized how AI processes information. The same architecture is used for training on massive datasets and for inference to generate outputs. Here we use GPT-2 (small), simpler than newer ones but perfect for learning the fundamentals.</p>
+		content: `<p><strong>Transformer</strong> is the core architecture behind modern AI, powering models like ChatGPT and Gemini. Introduced in 2017, it revolutionized how AI processes information. The same architecture is used for training on massive datasets and for inference to generate outputs. Here we run IBM's <strong>Granite 4.0 1B</strong>, a small modern model, in your browser: the same family of ideas as ChatGPT's models, at a size you can watch.</p>
 `,
 		on: () => {},
 		out: () => {}
@@ -125,7 +125,7 @@ export const textPages: TextbookPage[] = [
 	{
 		id: 'token-embedding',
 		title: 'Token Embedding',
-		content: `<p><strong>Tokenization</strong> splits input text into tokens—small units like words or parts of words. GPT-2 (small) has 50,257 token vocabulary, each with a unique ID.</p><p>In the <strong>token embedding</strong> step, every token is matched to a 768-number vector from a large lookup table. These vectors are learned during training to best represent each token’s meaning.</p>`,
+		content: `<p><strong>Tokenization</strong> splits input text into tokens—small units like words or parts of words. Granite 4.0 1B has a vocabulary of 100,352 tokens, each with a unique ID.</p><p>In the <strong>token embedding</strong> step, every token is matched to a 2,048-number vector from a large lookup table. These vectors are learned during training to best represent each token’s meaning.</p>`,
 		on: function () {
 			const selectors = [
 				'.token-column .column.token-string',
@@ -156,7 +156,7 @@ export const textPages: TextbookPage[] = [
 	{
 		id: 'positional-encoding',
 		title: 'Positional Encoding',
-		content: `<p>Word order matters in language. <strong>Positional encoding</strong> gives each token information about its place in the sequence.</p><p>GPT-2 does this by adding a learned positional embedding to the token's embedding, but newer models may use other methods, like RoPE, which encodes position by rotating certain vectors. All aim to help the model understand order in text.</p>`,
+		content: `<p>Word order matters in language. <strong>Positional encoding</strong> gives each token information about its place in the sequence.</p><p>Older models such as GPT-2 add a learned position vector to each token's embedding. Granite, like most modern models, adds nothing here: it uses <strong>RoPE</strong>, which rotates each head's queries and keys by an angle that depends on the position, just before they are compared. The diagram keeps this box from the classic layout; for Granite it changes nothing.</p>`,
 		on: function () {
 			const selectors = [
 				'.token-column .column.position-embedding',
@@ -187,7 +187,7 @@ export const textPages: TextbookPage[] = [
 	{
 		id: 'blocks',
 		title: 'Repetitive Transformer Blocks',
-		content: `<p>A <strong>Transformer block</strong> is the main unit of processing in the model. It has two parts:</p><ul><li><strong>Multi-head self-attention</strong> – lets tokens share information</li><li><strong>MLP</strong> – refines each token's details</li></ul><p>Models stack many blocks so token representations become richer as they pass through. GPT-2 (small) has 12 of them.</p>`,
+		content: `<p>A <strong>Transformer block</strong> is the main unit of processing in the model. It has two parts:</p><ul><li><strong>Multi-head self-attention</strong> – lets tokens share information</li><li><strong>MLP</strong> – refines each token's details</li></ul><p>Models stack many blocks so token representations become richer as they pass through. Granite 4.0 1B has 40 of them.</p>`,
 		on: function () {
 			this.timeoutId = setTimeout(
 				() => {
@@ -285,7 +285,7 @@ export const textPages: TextbookPage[] = [
 		id: 'multi-head',
 		title: 'Multi-head',
 		content:
-			'<p>After creating <span class="blue">Q</span>, <span class="red">K</span>, and <span class="green">V</span> embeddings, the model splits them into several <strong>heads</strong> (12 in GPT-2 small). Each head works with its own smaller set of <span class="blue">Q</span>/<span class="red">K</span>/<span class="green">V</span>, focusing on different patterns in the text—like grammar, meaning, or long-range links.</p><p>Multiple heads let the model learn many kinds of relationships in parallel, making its understanding richer.</p>',
+			'<p>After creating <span class="blue">Q</span>, <span class="red">K</span>, and <span class="green">V</span> embeddings, the model splits them into several <strong>heads</strong> (16 in Granite 4.0 1B). Each head works with its own smaller set of <span class="blue">Q</span>/<span class="red">K</span>/<span class="green">V</span>, focusing on different patterns in the text—like grammar, meaning, or long-range links.</p><p>Multiple heads let the model learn many kinds of relationships in parallel, making its understanding richer.</p><p>To save memory, Granite’s 16 query heads share 4 sets of keys and values (<strong>grouped-query attention</strong>): heads 1–4 read the same keys, heads 5–8 the next, and so on.</p>',
 		on: () => {
 			highlightAttentionPath();
 			highlightElements(['.multi-head .head-title']);
@@ -333,7 +333,7 @@ export const textPages: TextbookPage[] = [
 		id: 'output-concatenation',
 		title: 'Attention Output & Concatenation',
 		content:
-			'<p>Each head <span class="highlight">multiplies its <span class="purple">attention scores</span> with the <span class="green">Value</span> embeddings to produce its attention output</span>—a refined representation of each token after considering context.</p><p>GPT-2 (small) has 12 such outputs, which are concatenated to form a single vector of the original size (768 numbers).</p>',
+			'<p>Each head <span class="highlight">multiplies its <span class="purple">attention scores</span> with the <span class="green">Value</span> embeddings to produce its attention output</span>—a refined representation of each token after considering context.</p><p>Granite 4.0 1B has 16 such outputs, which are concatenated to form a single vector of the original size (2,048 numbers).</p>',
 		on: function () {
 			this.timeoutId = setTimeout(
 				() => {
@@ -365,7 +365,7 @@ export const textPages: TextbookPage[] = [
 		id: 'mlp',
 		title: 'MLP (Multi-Layer Perceptron)',
 		content:
-			'<p>The attention output goes through an <strong>MLP</strong> to refine token representations. A Linear layer changes embedding values and size using learned weights and bias, then a non-linear activation decides how much each value passes.</p><p>Many activation types exist; GPT-2 uses <strong>GELU</strong>, which lets small values pass partially and large values pass fully, helping capture both subtle and strong patterns.</p>',
+			'<p>The attention output goes through an <strong>MLP</strong> to refine token representations. A Linear layer changes embedding values and size using learned weights and bias, then a non-linear activation decides how much each value passes.</p><p>Many designs exist. Granite uses a <strong>gated</strong> MLP (SwiGLU): two parallel Linear layers widen each token to 4,096 numbers, one goes through the SiLU activation and acts as a gate on the other, then a third Linear layer brings it back to 2,048.</p>',
 		on: () => {
 			highlightElements(['.step.mlp', '.operation-col.activation']);
 		},
@@ -377,7 +377,7 @@ export const textPages: TextbookPage[] = [
 	{
 		id: 'output-logit',
 		title: 'Output Logit',
-		content: `<p>After all Transformer blocks, the last token's output embedding, enriched with context from all previous tokens, is multiplied by learned weights in a final layer.</p><p>This produces <strong>logits</strong>, 50,257 numbers—one for each token in GPT-2’s vocabulary—that indicate how likely each token is to come next.</p>`,
+		content: `<p>After all Transformer blocks, the last token's output embedding, enriched with context from all previous tokens, is multiplied by learned weights in a final layer.</p><p>This produces <strong>logits</strong>, 100,352 numbers—one for each token in Granite's vocabulary—that indicate how likely each token is to come next.</p>`,
 		on: () => {
 			highlightElements(['g.path-group.softmax', '.column.final']);
 		},
@@ -521,7 +521,7 @@ export const textPages: TextbookPage[] = [
 	{
 		id: 'residual',
 		title: 'Residual Connection',
-		content: `<p>Transformers have auxiliary features that enhance the model performance. For example, a <strong>residual connection</strong> adds a layer's input to its output, keeping information from fading through many blocks. In GPT-2, it's used twice per block to train deeper stacks effectively.</p>`,
+		content: `<p>Transformers have auxiliary features that enhance the model performance. For example, a <strong>residual connection</strong> adds a layer's input to its output, keeping information from fading through many blocks. It's used twice per block. Granite also scales each block's contribution down (by 0.22) before adding it, which keeps 40 blocks stable.</p>`,
 		on: function () {
 			this.timeoutId = setTimeout(
 				() => {
@@ -543,7 +543,7 @@ export const textPages: TextbookPage[] = [
 	{
 		id: 'layer-normalization',
 		title: 'Layer Normalization',
-		content: `<p><strong>Layer Normalization</strong> helps stabilize both training and inference by adjusting input numbers so their mean and variance stay consistent. This makes the model less sensitive to its starting weights and helps it learn more effectively. In GPT-2, it's applied before self-attention, before the MLP, and once more before the final output.</p>`,
+		content: `<p><strong>Normalization</strong> helps stabilize both training and inference by keeping the size of the numbers consistent. This makes the model less sensitive to its starting weights and helps it learn more effectively. Granite uses <strong>RMSNorm</strong>, a simpler version that rescales without subtracting the mean, applied before self-attention, before the MLP, and once more before the final output.</p>`,
 		on: () => {
 			highlightElements(['.operation-col.ln']);
 		},
@@ -554,7 +554,7 @@ export const textPages: TextbookPage[] = [
 	{
 		id: 'dropout',
 		title: 'Dropout',
-		content: `<p>During training, <strong>dropout</strong> randomly turns off some connections between numbers so the model doesn't overfit to specific patterns. This helps it learn features that generalize better. GPT-2 uses it, but newer LLMs often skip it because they train on huge datasets and overfitting is less of a problem. In inference, dropout is turned off.</p>`,
+		content: `<p>During training, <strong>dropout</strong> randomly turns off some connections between numbers so the model doesn't overfit to specific patterns. This helps it learn features that generalize better. Older models such as GPT-2 use it; Granite, like many newer LLMs, does not, because training on huge datasets makes overfitting less of a problem. In inference, dropout is always off, so this step changes nothing here.</p>`,
 		on: () => {
 			highlightElements(['.operation-col.dropout']);
 		},

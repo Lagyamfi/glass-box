@@ -15,6 +15,31 @@ export interface CompactExample {
 	raw: number[][][];
 	/** Top next-token scores: [tokenId, logit]. */
 	top: [number, number][];
+	/** Display text of the first candidates in `top`. */
+	topTokens: string[];
+}
+
+/**
+ * The first prediction, drawn before the tokenizer loads. Same maths as topKSampling in utils/data.ts
+ * with the page's starting settings (top-k 5, temperature 0.8); the page recomputes it once it runs.
+ */
+function firstPrediction(c: CompactExample, k = 5, temperature = 0.8) {
+	const rows = c.topTokens.map((token, i) => {
+		const [tokenId, logit] = c.top[i];
+		const scaledLogit = logit / temperature;
+		return { tokenId, token, logit, scaledLogit, topKLogit: i < k ? scaledLogit : -Infinity };
+	});
+	const m = rows[0].scaledLogit;
+	const exp = rows.map((r) => (r.topKLogit === -Infinity ? 0 : Math.exp(r.topKLogit - m)));
+	const z = exp.reduce((a, b) => a + b, 0);
+	const probabilities = rows.map((r, i) => ({
+		...r,
+		token: r.token.replace(/\n/g, '[NEWLINE]').replace(/\t/g, '[TAB]'),
+		rank: i,
+		expLogit: exp[i],
+		probability: exp[i] / z
+	}));
+	return { probabilities, sampled: probabilities[0] };
 }
 
 export function expandExample(c: CompactExample) {
@@ -49,5 +74,5 @@ export function expandExample(c: CompactExample) {
 		}
 	const logits = new Array<number>(c.vocab).fill(-1e4);
 	for (const [id, v] of c.top) logits[id] = v;
-	return { prompt: c.prompt, tokens: c.tokens, tokenIds: c.tokenIds, logits, outputs };
+	return { prompt: c.prompt, tokens: c.tokens, tokenIds: c.tokenIds, logits, outputs, ...firstPrediction(c) };
 }
