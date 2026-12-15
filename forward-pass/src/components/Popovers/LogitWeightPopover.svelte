@@ -362,8 +362,8 @@
 
 			<div class="size">({$modelMeta.dimension}, {($modelMeta.vocab_size ?? 50257).toLocaleString()})</div>
 		</div>
-		<div class="operator"><div class="symbol plus">+</div></div>
-		<div class="matrix flex flex-col items-center">
+		<div class="operator gb-no-bias" style="display:none"><div class="symbol plus">+</div></div>
+		<div style="display:none" class="gb-no-bias matrix flex flex-col items-center">
 			<div class="title flex items-center gap-1">
 				Output Projection Bias<HelpPopover id="lm-head-bias" 
 					>{`Offsets added after the transformation.\nParameters were learned in training, fixed in prediction.`}</HelpPopover
@@ -406,6 +406,10 @@
 				/>
 			</div>
 			<div class="size">(1, {($modelMeta.vocab_size ?? 50257).toLocaleString()})</div>
+			{#if $modelMeta.logits_scaling}
+				<!-- Glass Box: Granite divides its logits by a fixed constant -->
+				<div class="size gb-note">then ÷ {$modelMeta.logits_scaling}</div>
+			{/if}
 		</div>
 	</div>
 	<div class="formula">
@@ -418,14 +422,14 @@
 				/>
 			</span>
 			<span class="part2">
-				<Katex displayMode math={`+ Bias_1 = Logits_{1}`} />
+				<Katex displayMode math={`= Logits_{1}`} />
 			</span>
 		</div>
 		<div class="total">
 			<Katex
 				displayMode
 				math={`
-	\\sum_{d=1}^{${$modelMeta.dimension}} Embedding_{d} \\cdot Weights_{di} + Bias_j = Logits_{i} 
+	\\sum_{d=1}^{${$modelMeta.dimension}} Embedding_{d} \\cdot Weights_{di} = Logits_{i} 
 	`}
 			/>
 		</div>

@@ -19,6 +19,8 @@
 	export let id: string;
 	export let className: string | undefined = undefined;
 	export let type: string | undefined = undefined;
+	/** Glass Box: text shown for a 'scale' operation. */
+	export let label: string = '';
 
 	const { drawLine, removeLine } = drawResidualLine(id);
 	let isHovered = false;
@@ -38,6 +40,7 @@
 	const typeToPageIdMap = {
 		activation: 'mlp',
 		dropout: 'dropout',
+		scale: 'scaling',
 		ln: 'layer-normalization',
 		'residual-start': 'residual',
 		'residual-end': 'residual'
@@ -119,6 +122,34 @@
 		{/each}
 	</div>
 	<!-- <DropoutPopover triggeredBy={`#${id}`} offset={1} /> -->
+{:else if type === 'scale'}
+	<div
+		{id}
+		data-click="scale"
+		class={classNames('operation-col column scale', className)}
+		role="group"
+		class:active={isHovered}
+		bind:this={containerElement}
+		on:mouseenter={() => {
+			isHovered = true;
+		}}
+		on:mouseleave={() => {
+			isHovered = false;
+		}}
+		on:click={openTextbookPage}
+	>
+		{#each $tokens as token, index}
+			<Operation
+				className={classNames(className, {
+					last: index === $tokens.length - 1
+				})}
+				type="scale"
+				{label}
+				tail={index === $tokens.length - 1}
+				active={isHovered}
+			/>
+		{/each}
+	</div>
 {:else if type === 'ln'}
 	<div
 		{id}

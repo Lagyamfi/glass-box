@@ -21,6 +21,14 @@ type ModelMetaData = {
 	mlp_dimension?: number;
 	/** Vocabulary size; 50,257 for GPT-2. */
 	vocab_size?: number;
+	/** Key/value heads (grouped-query attention); equal to attention_head_num when absent. */
+	kv_head_num?: number;
+	/** Granite constants: embeddings are multiplied, block outputs scaled before the residual add,
+	 * attention scores multiplied (instead of divided by sqrt(head size)), logits divided. */
+	embedding_multiplier?: number;
+	residual_multiplier?: number;
+	attention_scaling?: number;
+	logits_scaling?: number;
 	chunkTotal?: number;
 };
 

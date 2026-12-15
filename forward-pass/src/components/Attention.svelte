@@ -29,6 +29,11 @@
 
 	const outputVectorColor = 'bg-purple-500';
 
+	// Glass Box: grouped-query attention, which query heads read this head's keys and values
+	$: kvGroup = $modelMeta.attention_head_num / ($modelMeta.kv_head_num ?? $modelMeta.attention_head_num);
+	$: groupStart = Math.floor($attentionHeadIdx / kvGroup) * kvGroup + 1;
+	$: sharedLabel = kvGroup > 1 ? `heads ${groupStart}–${groupStart + kvGroup - 1}` : '';
+
 	let isHovered = false;
 
 	function handleMouseEnter() {
@@ -71,7 +76,11 @@
 				>
 					<div class="qkv flex h-full flex-col justify-center gap-[5rem] pl-[6rem]">
 						<div class="column key">
-							<div class="head1 title"><TextbookTooltip id="qkv">Key</TextbookTooltip></div>
+							<div class="head1 title">
+								<TextbookTooltip id="qkv">Key</TextbookTooltip>
+								<TextbookTooltip id="rope"><span class="rope-mark" title="rotated by position (RoPE)">↻</span></TextbookTooltip>
+								{#if sharedLabel}<span class="shared-label" title="grouped-query attention: these query heads share one set of keys and values">· shared by {sharedLabel}</span>{/if}
+							</div>
 
 							{#each $tokens as token, index}
 								<div
@@ -84,12 +93,15 @@
 								</div>
 							{/each}
 							<Tooltip class="popover" triggeredBy={'.step.attention .key .cell'} placement="right"
-								>Key, Head {$attentionHeadIdx + 1}, vector({$modelMeta.dimension /
+								>Key{sharedLabel ? ` (shared by ${sharedLabel})` : `, Head ${$attentionHeadIdx + 1}`}, after RoPE, vector({$modelMeta.dimension /
 									$modelMeta.attention_head_num})</Tooltip
 							>
 						</div>
 						<div class="column query">
-							<div class="head1 title"><TextbookTooltip id="qkv">Query</TextbookTooltip></div>
+							<div class="head1 title">
+								<TextbookTooltip id="qkv">Query</TextbookTooltip>
+								<TextbookTooltip id="rope"><span class="rope-mark" title="rotated by position (RoPE)">↻</span></TextbookTooltip>
+							</div>
 							{#each $tokens as token, index}
 								<div
 									class="head1 cell x1-12 query text-xs"
@@ -104,12 +116,15 @@
 								class="popover"
 								triggeredBy={'.step.attention .query .cell'}
 								placement="right"
-								>Query, Head {$attentionHeadIdx + 1}, vector({$modelMeta.dimension /
+								>Query, Head {$attentionHeadIdx + 1}, after RoPE, vector({$modelMeta.dimension /
 									$modelMeta.attention_head_num})</Tooltip
 							>
 						</div>
 						<div class="column value">
-							<div class="head1 title"><TextbookTooltip id="qkv">Value</TextbookTooltip></div>
+							<div class="head1 title">
+								<TextbookTooltip id="qkv">Value</TextbookTooltip>
+								{#if sharedLabel}<span class="shared-label" title="grouped-query attention: these query heads share one set of keys and values">· shared by {sharedLabel}</span>{/if}
+							</div>
 							{#each $tokens as token, index}
 								<div class="head1 cell x1-12 text-xs" class:last={index === $tokens.length - 1}>
 									<span class="label float">{token}</span>
@@ -120,7 +135,7 @@
 								class="popover"
 								triggeredBy={'.step.attention .value .cell'}
 								placement="right"
-								>Value, Head {$attentionHeadIdx + 1}, vector({$modelMeta.dimension /
+								>Value{sharedLabel ? ` (shared by ${sharedLabel})` : `, Head ${$attentionHeadIdx + 1}`}, vector({$modelMeta.dimension /
 									$modelMeta.attention_head_num})</Tooltip
 							>
 						</div>
@@ -139,7 +154,7 @@
 								</div>
 							{/each}
 							<Tooltip class="popover" triggeredBy={'.step.attention .out .cell'} placement="right"
-								>Attention Out, Head 1, vector({$modelMeta.dimension /
+								>Attention Out, Head {$attentionHeadIdx + 1}, vector({$modelMeta.dimension /
 									$modelMeta.attention_head_num})</Tooltip
 							>
 						</div>
@@ -189,6 +204,19 @@
 				transform: translateX(-50%);
 				font-size: 0.9rem;
 				transition: none;
+				display: flex;
+				gap: 0.2rem;
+				align-items: baseline;
+				white-space: nowrap;
+			}
+			.rope-mark {
+				font-weight: 700;
+				cursor: help;
+			}
+			.shared-label {
+				font-size: 0.65rem;
+				color: theme('colors.gray.400');
+				margin-left: 0.2rem;
 			}
 			&.query .title {
 				color: theme('colors.blue.400');

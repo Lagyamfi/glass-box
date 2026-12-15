@@ -33,11 +33,27 @@ Everything this fork changes relative to upstream (see `UPSTREAM.md`), so update
   can draw before the tokenizer arrives. Upstream's GPT-2 examples are gone.
 - `src/store/index.ts`: `granite-4.0-1b` model sizes (40 blocks, 16 heads, 2,048 wide, MLP 4,096, vocabulary
   100,352); popovers read MLP width and vocabulary from there instead of GPT-2's hard-coded 3,072 and 50,257.
-- Text: textbook cards (`src/utils/textbookPages.ts`) and the article (`src/components/article/Article.svelte`) now
-  describe Granite, and say where it differs from the GPT-2 layout the diagram still draws: RoPE instead of a
-  positional embedding, RMSNorm, no dropout, grouped-query attention (16 query heads, 4 key/value sets), gated
-  SwiGLU MLP, residual scaling.
-- Not yet redrawn: the diagram itself (positional-encoding box, bias terms in the weight popovers, GELU MLP).
+- Text: textbook cards (`src/utils/textbookPages.ts`) and the article (`src/components/article/Article.svelte`)
+  describe Granite and say where it differs from GPT-2.
+
+## Diagram redrawn for Granite
+Sizes and constants come from the model entry in `src/store/index.ts` (`kv_head_num`, `embedding_multiplier`,
+`residual_multiplier`, `attention_scaling`, `logits_scaling`, `mlp_dimension`), not hard-coded in components.
+- Embedding (`Embedding.svelte`): "× 12 = " replaces "+ positional encoding =". Textbook card `embedding-scale`
+  (was `positional-encoding`) says where position went.
+- RoPE: ↻ marks on Query and Key in each head (`Attention.svelte`) and on the dot product (`AttentionMatrix.svelte`),
+  new textbook card `rope`.
+- Grouped-query attention: K and V are drawn a quarter of Q's height in the Q·K·V column (`QKV.svelte`); their
+  cursor marks the key/value head the selected query head shares; heads say "shared by heads 1–4". Head cursors
+  are sized in % of the vector (the CSS `x1-12` class assumed 12 heads).
+- Attention scaling: formula `QK^T/128 + M` instead of `/sqrt(d_k)`; the Scaling · Mask colour range follows the
+  head's values (upstream fixed -3..3) and masked cells are white.
+- Normalization labelled RMSNorm. Dropout steps removed; a new `scale` operation (`Operation.svelte`,
+  `OperationGroup.svelte`) marks "× 0.22" before each residual add. Textbook card `scaling` replaces `dropout`.
+- MLP (`Mlp.svelte`): the wide column is two halves, gate and up; the activation reads "SiLU(gate) × up".
+- Weight popovers: bias blocks hidden (`display:none`, kept in the DOM so upstream animations still find their
+  cells; Granite has no biases) and removed from the formulas; Q·K·V width 3,072 (2,048 + 512 + 512) with colours in
+  that proportion; MLP expansion is gate and up (2,048 → 2 × 4,096); logits note "then ÷ 8".
 - `src/components/LinearSoftmax.svelte`: tolerate an empty prediction list (`data?.[0]?.cutoffIndex`).
 
 ## Connection to the Glass Box story

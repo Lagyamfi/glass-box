@@ -19,20 +19,16 @@
 	const keyHeadVectorColor = 'bg-red-500';
 	const valHeadVectorColor = 'bg-green-500';
 
-	// attentionHeadIdx subscribe
-	const headCursors = {};
-
-	onMount(() => {
-		const unsubscribe = attentionHeadIdx.subscribe(async (newIdx) => {
-			Object.values(headCursors).forEach((el) => {
-				el.style.top = `${($vectorHeight / $modelMeta.attention_head_num) * newIdx}px`;
-			});
-		});
-
-		return () => {
-			unsubscribe();
-		};
-	});
+	// Glass Box: with grouped-query attention, K and V hold fewer heads than Q (Granite: 4 vs 16),
+	// so they are drawn shorter and their cursor marks the key/value head this query head shares.
+	$: heads = $modelMeta.attention_head_num;
+	$: kvHeads = $modelMeta.kv_head_num ?? heads;
+	$: kvGroup = heads / kvHeads;
+	$: qShare = heads / (heads + 2 * kvHeads);
+	$: kvShare = kvHeads / (heads + 2 * kvHeads);
+	// slice sizes and positions in % of each sub-vector
+	$: qCursor = `height:${100 / heads}%;top:${(100 / heads) * $attentionHeadIdx}%`;
+	$: kvCursor = `height:${100 / kvHeads}%;top:${(100 / kvHeads) * Math.floor($attentionHeadIdx / kvGroup)}%`;
 </script>
 
 <div class={classNames('qkv', className)} role="none" data-click="qkv-step">
@@ -56,7 +52,6 @@
 			>
 
 			<div class="operations flex">
-				<OperationGroup type="dropout" id={'embedding-dropout'} />
 				<OperationGroup type="residual-start" id={'embedding-residual'} />
 				<OperationGroup type="ln" id={'embedding-ln'} />
 			</div>
@@ -74,32 +69,32 @@
 					}}
 					role="group"
 				>
-					<div class={`sub-vector query relative flex grow flex-col ${queryVectorColor}`}>
+					<div
+						class={`sub-vector query relative flex flex-col ${queryVectorColor}`}
+						style={`flex: ${qShare} 0 0`}
+					>
 						<VectorCanvas colorScale="blue" active={vectorHoverIdx === index} />
-						<div
-							class={`sub-vector x1-12 head1 ${queryHeadVectorColor} absolute`}
-							bind:this={headCursors[`token${index}_query`]}
-						></div>
+						<div class={`sub-vector head-slice head1 ${queryHeadVectorColor} absolute`} style={qCursor}></div>
 						<div class="sub-vector head-rest">
 							{#if vectorHoverIdx !== index}<span>Q</span>{/if}
 						</div>
 					</div>
-					<div class={`sub-vector key relative flex grow flex-col ${keyVectorColor}`}>
+					<div
+						class={`sub-vector key relative flex flex-col ${keyVectorColor}`}
+						style={`flex: ${kvShare} 0 0`}
+					>
 						<VectorCanvas colorScale="red" active={vectorHoverIdx === index} />
-						<div
-							class={`sub-vector x1-12 head1 ${keyHeadVectorColor} absolute`}
-							bind:this={headCursors[`token${index}_key`]}
-						></div>
+						<div class={`sub-vector head-slice head1 ${keyHeadVectorColor} absolute`} style={kvCursor}></div>
 						<div class="sub-vector head-rest">
 							{#if vectorHoverIdx !== index}<span>K</span>{/if}
 						</div>
 					</div>
-					<div class={`sub-vector value relative flex grow flex-col ${valVectorColor}`}>
+					<div
+						class={`sub-vector value relative flex flex-col ${valVectorColor}`}
+						style={`flex: ${kvShare} 0 0`}
+					>
 						<VectorCanvas colorScale="green" active={vectorHoverIdx === index} />
-						<div
-							class={`sub-vector x1-12 head1 ${valHeadVectorColor} absolute`}
-							bind:this={headCursors[`token${index}_value`]}
-						></div>
+						<div class={`sub-vector head-slice head1 ${valHeadVectorColor} absolute`} style={kvCursor}></div>
 						<div class="sub-vector head-rest">
 							{#if vectorHoverIdx !== index}<span>V</span>{/if}
 						</div>
@@ -107,7 +102,7 @@
 				</div>
 			{/each}
 			<Tooltip class="popover" triggeredBy={'.qkv .qkv-column .vector'} placement="right"
-				>vector({$modelMeta.dimension * 3})</Tooltip
+				>Q vector({$modelMeta.dimension}), K and V vector({($modelMeta.dimension / heads) * kvHeads}) each</Tooltip
 			>
 		</div>
 	</div>

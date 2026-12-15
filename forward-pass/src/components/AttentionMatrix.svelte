@@ -8,7 +8,8 @@
 		hoveredMatrixCell,
 		blockIdx,
 		isExpandOrCollapseRunning,
-		userId
+		userId,
+		modelMeta
 	} from '~/store';
 	import classNames from 'classnames';
 	import Matrix from '~/components/common/Matrix.svelte';
@@ -28,6 +29,11 @@
 	import { highlightAttentionPath, removeAttentionPathHighlight } from '~/utils/textbook';
 
 	const { theme } = resolveConfig(tailwindConfig);
+
+	// Glass Box: Granite multiplies scores by a fixed constant (1/128) instead of dividing by sqrt(d_k)
+	$: scaledFormula = $modelMeta.attention_scaling
+		? `\\frac{QK^T}{${Math.round(1 / $modelMeta.attention_scaling)}} + M`
+		: '\\frac{QK^T}{\\sqrt{d_k}} + M';
 
 	$: placeHolderData = Array($tokens.length)
 		.fill(0)
@@ -289,8 +295,14 @@
 			.domain(qkColorScaleDomain)
 			.range(['white', theme.colors['purple'][700]])(d);
 	};
-	const maskedColorScale = (d, i) => {
-		return d3.scaleLinear().domain([-3, 3]).range(['white', theme.colors['purple'][700]])(d);
+	// Glass Box: the range follows this head's scores (Granite's span far beyond GPT-2's -3..3)
+	$: maskedDomain = (() => {
+		const v = masked.flat().filter((x) => x !== null && Number.isFinite(x));
+		return v.length ? (d3.extent(v) as [number, number]) : [-3, 3];
+	})();
+	$: maskedColorScale = (d, i) => {
+		if (d === null || !Number.isFinite(d)) return 'white'; // masked (future) position
+		return d3.scaleLinear().domain(maskedDomain).range(['white', theme.colors['purple'][700]])(d);
 	};
 	const softmaxColorScale = (d, i) => {
 		return d3.interpolate('white', theme.colors['purple'][700])(d);
@@ -353,11 +365,11 @@
 				{showTooltip}
 			/>
 			<TextbookTooltip id="masked-self-attention">
-				<div class="matrix-label">Dot product</div>
+				<div class="matrix-label">Dot product ↻</div>
 			</TextbookTooltip>
 
 			<Tooltip class="popover tooltip">
-				<Katex math={'Q \\cdot K^T'}></Katex>
+				<Katex math={'\\text{RoPE}(Q) \\cdot \\text{RoPE}(K)^T'}></Katex>
 			</Tooltip>
 			<div class="color-scale">
 				<span class="val">{qkColorScaleDomain[0]?.toFixed(1)}</span>
@@ -423,12 +435,12 @@
 			</TextbookTooltip>
 
 			<Tooltip class="popover tooltip">
-				<Katex math={'\\frac{QK^T}{\\sqrt{d_k}} + M'}></Katex>
+				<Katex math={scaledFormula}></Katex>
 			</Tooltip>
 			<div class="color-scale">
-				<span class="val">-3.0</span>
+				<span class="val">{maskedDomain[0]?.toFixed(1)}</span>
 				<div class="bar"></div>
-				<span class="val">3.0</span>
+				<span class="val">{maskedDomain[1]?.toFixed(1)}</span>
 			</div>
 		</div>
 
@@ -491,7 +503,7 @@
 				<div class="matrix-label">Softmax</div>
 			</TextbookTooltip>
 			<Tooltip class="popover tooltip">
-				<Katex math={'\\text{softmax}(\\frac{QK^T}{\\sqrt{d_k}} + M)'}></Katex>
+				<Katex math={`\\text{softmax}(${scaledFormula})`}></Katex>
 			</Tooltip>
 			<div class="color-scale">
 				<span class="val">0.0</span>

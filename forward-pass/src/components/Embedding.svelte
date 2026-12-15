@@ -235,42 +235,21 @@
 						</div>
 					{/each}
 				</div>
-				<!-- position embedding -->
+				<!-- Glass Box: Granite adds no position here (RoPE acts inside attention); it scales the embedding -->
 				<div class="column symbol embedding-detail">
 					{#each $tokens as token, index}
-						<div class="cell text-lg">+</div>
+						<div class="cell text-lg">×</div>
 					{/each}
 				</div>
-				<div class="column embedding-detail position-embedding">
+				<div class="column embedding-detail embedding-scale">
 					<div class="subtitle flex gap-1">
-						<TextbookTooltip id="positional-encoding">
-							<span>Positional<br />Encoding</span>
+						<TextbookTooltip id="embedding-scale">
+							<span>Scale<br />(no position)</span>
 						</TextbookTooltip>
-						<!-- <HelpPopover
-							id="position-embedding"
-							goTo="article-positional-embedding"
-							>{`Converts token positions into \nnumerical representations that \ncapture their order in the sequence.`}</HelpPopover
-						> -->
 					</div>
 					{#each $tokens as token, index}
-						<div class="cell flex items-center">
-							<div class={`vector ${embeddingVectorColor}`}>
-								<VectorCanvas
-									active
-									colorScale={(d, i) => {
-										return d3
-											.scaleDiverging()
-											.domain([0, 0.5, 1])
-											.range([theme.colors['red'][400], 'white', theme.colors['blue'][400]])(d);
-									}}
-								/>
-							</div>
-							<span class="index-val text-xs">
-								{#if index === 0}
-									<span class="label">position</span><br />
-								{/if}
-								<span class="val">{index}</span>
-							</span>
+						<div class="cell scale-cell flex items-center">
+							<span class="scale-val">{$modelMeta.embedding_multiplier ?? 1}</span>
 						</div>
 					{/each}
 				</div>
@@ -386,7 +365,7 @@
 				}
 			}
 
-			.position-embedding {
+			.embedding-scale {
 				.subtitle {
 					margin-left: -1rem;
 				}
@@ -400,5 +379,10 @@
 				}
 			}
 		}
+	}
+	.embedding-scale .scale-val {
+		font-size: 0.8rem;
+		color: theme('colors.gray.500');
+		font-family: 'Red Hat Mono', monospace;
 	}
 </style>

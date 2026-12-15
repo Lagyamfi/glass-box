@@ -54,8 +54,8 @@
 			>, a 1.6-billion-parameter model released in 2025, compressed to 4 bits so it fits in your
 			browser. The original Transformer Explainer used GPT-2 (small, 2019). Granite follows the same
 			plan, with the refinements most current models share: rotary position encoding (RoPE),
-			RMSNorm, grouped-query attention and a gated MLP. The diagram keeps the classic GPT-2 layout;
-			the sections below say where Granite differs.
+			RMSNorm, grouped-query attention and a gated MLP. The diagram is drawn for Granite, and the
+			sections below say where it differs from GPT-2.
 		</p>
 	</div>
 
