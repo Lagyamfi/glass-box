@@ -13,9 +13,11 @@ PAIRS = [
     {"lang": "English", "text": "How are you? My name is Kofi. Thank you."},
     {"lang": "Twi", "text": "Wo ho te sɛn? Me din de Kofi. Medaase."},
 ]
+# (label, Hugging Face repo). The site marks the row whose repo matches the recorded model as "used here".
 HF_TOKENIZERS = [
-    ("Qwen2.5 (open model used here)", "Qwen/Qwen2.5-1.5B-Instruct"),
-    ("GPT-2 (2019)", "openai-community/gpt2"),
+    ("Granite 4.0 (IBM, 2025)", "ibm-granite/granite-4.0-1b"),
+    ("Qwen2.5 (Alibaba, 2024)", "Qwen/Qwen2.5-1.5B-Instruct"),
+    ("GPT-2 (OpenAI, 2019)", "openai-community/gpt2"),
 ]
 
 
@@ -34,7 +36,7 @@ def main() -> None:
     rows = []
     for name, repo in HF_TOKENIZERS:
         tok = AutoTokenizer.from_pretrained(repo)
-        rows.append({"tokenizer": name, "results": [{"lang": p["lang"], "pieces": pieces_hf(tok, p["text"])} for p in PAIRS]})
+        rows.append({"tokenizer": name, "model": repo, "results": [{"lang": p["lang"], "pieces": pieces_hf(tok, p["text"])} for p in PAIRS]})
     try:
         import tiktoken
         enc = tiktoken.get_encoding("o200k_base")

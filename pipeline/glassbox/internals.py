@@ -77,6 +77,9 @@ class Lens:
         inner = self.model.model
         self.norm = inner.norm
         self.head = self.model.get_output_embeddings()
+        # Some models scale their output scores after the output layer (Granite divides by 8); the lens must
+        # do the same, or every layer looks far more confident than the model really is.
+        self.logits_scale = float(getattr(self.model.config, "logits_scaling", 1.0) or 1.0)
 
     def call_internals(self, call: ModelCall) -> CallInternals:
         torch = self.torch
@@ -94,7 +97,7 @@ class Lens:
             for layer, h in enumerate(hs):
                 x = h[0, positions]
                 x = x if layer == L else self.norm(x)  # the last hidden state already has the final norm
-                logp = torch.log_softmax(self.head(x).float(), -1)
+                logp = torch.log_softmax(self.head(x).float() / self.logits_scale, -1)
                 top = torch.topk(logp, LENS_K)
                 lens_by_layer.append([[(self.tok.decode([int(i)]), round(float(v), 3)) for v, i in zip(tv, ti)]
                                       for tv, ti in zip(top.values, top.indices)])
@@ -179,6 +182,24 @@ class Checkpoint:
             self.path.write_text(json.dumps(self.data))
 
 
+MAX_FINAL_GAP = 0.02
+"""Largest allowed difference between the lens's last layer and the recording, as a probability."""
+
+
+def check_final_layer(ci: CallInternals, call: ModelCall) -> tuple[int, float]:
+    """The lens's last layer is the model's real output, so it must match the recording: the same top token
+    with (nearly) the same probability. Returns (steps whose top token matches, largest probability gap)."""
+    import math
+
+    agree, worst = 0, 0.0
+    for s, st in zip(ci.steps, call.output.steps):
+        text, lp = s.lens[-1][0]
+        agree += text == st.token.text
+        if st.logprob is not None:
+            worst = max(worst, abs(math.exp(lp) - math.exp(st.logprob)))
+    return agree, worst
+
+
 def compute(lens: "Lens", trace: Trace, focus: list[str], checkpoint: pathlib.Path | None = None) -> Internals:
     """Logit lens and attention for every model call, plus leave-one-out for each focus step."""
     calls = {e.id: e for e in trace.events if e.type == "model_call"}
@@ -191,9 +212,11 @@ def compute(lens: "Lens", trace: Trace, focus: list[str], checkpoint: pathlib.Pa
             continue
         t0 = time.time()
         ci = lens.call_internals(c)
-        agree = sum(s.lens[-1][0][0] == st.token.text for s, st in zip(ci.steps, c.output.steps))
-        print(f"  {c.id}: {len(ci.steps)} steps, final layer agrees with the recording on {agree}/{len(ci.steps)} "
-              f"({time.time() - t0:.0f}s)", file=sys.stderr)
+        agree, worst = check_final_layer(ci, c)
+        print(f"  {c.id}: {len(ci.steps)} steps, final layer agrees with the recording on {agree}/{len(ci.steps)}, "
+              f"largest probability gap {worst:.4f} ({time.time() - t0:.0f}s)", file=sys.stderr)
+        if agree < len(ci.steps) or worst > MAX_FINAL_GAP:
+            raise SystemExit(f"{c.id}: the lens's last layer does not reproduce the recorded output; not saving")
         results.append(ci)
         ck.put("calls", c.id, ci)
 

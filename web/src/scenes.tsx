@@ -28,7 +28,7 @@ import { LiveScene } from "./live/LiveScene";
 export interface TokenizerCompare {
   pairs: { lang: string; text: string }[];
   placeholder: boolean;
-  rows: { tokenizer: string; results: { lang: string; pieces: { id: number; text: string; partial: boolean }[] }[] }[];
+  rows: { tokenizer: string; model?: string; results: { lang: string; pieces: { id: number; text: string; partial: boolean }[] }[] }[];
 }
 export interface SceneProps { trace: Trace; extras: { tokenizers: TokenizerCompare } }
 export interface Scene {
@@ -100,7 +100,7 @@ function TokensScene({ trace, extras }: SceneProps) {
           const [a, b] = r.results;
           return (
             <div key={r.tokenizer} style={{ marginTop: 12 }}>
-              <b>{r.tokenizer}</b>
+              <b>{r.tokenizer}{r.model === trace.model.id ? " · the model used here" : ""}</b>
               {[a, b].map((res, k) => (
                 <div className="srow" key={res.lang} style={{ marginTop: 4 }}>
                   <span className="lab">{res.lang}<b>{res.pieces.length} tokens{k === 1 ? ` · ${Math.round((b.pieces.length / a.pieces.length - 1) * 100)}% more` : ""}</b></span>
@@ -334,9 +334,13 @@ function RecapScene() {
       <Panel title="What people think, and what happens">
         <div className="myths">{myths.map(([a, b]) => <div key={a} className="myth"><s>{a}</s><span>{b}</span></div>)}</div>
       </Panel>
-      <Panel title="Look inside the model">
+      <Panel title="Keep going">
         <p style={{ margin: 0 }}>
-          <a href="https://poloclub.github.io/transformer-explainer/">Transformer Explainer</a> · <a href="https://bbycroft.net/llm">LLM Visualization</a> · <a href="https://www.3blue1brown.com/topics/neural-networks">3Blue1Brown: neural networks</a>
+          <a href={`${import.meta.env.BASE_URL}forward-pass/`}>The forward pass</a>: this model, block by block, in your browser ·{" "}
+          <a href={`${import.meta.env.BASE_URL}?view=explore`}>Trace explorer</a>: every recorded run, including memory, compaction and MCP
+        </p>
+        <p className="note">
+          Elsewhere: <a href="https://poloclub.github.io/transformer-explainer/">Transformer Explainer</a> · <a href="https://bbycroft.net/llm">LLM Visualization</a> · <a href="https://www.3blue1brown.com/topics/neural-networks">3Blue1Brown: neural networks</a>
         </p>
       </Panel>
     </>
@@ -389,7 +393,7 @@ export function scenes(trace: Trace): Scene[] {
       dyk: ["It argued with itself first", "Pick “might” in the Accra answer. From about layer 27 the best guess is “should”, then “shouldn” (as in shouldn’t), “need” and “probably”; only from layer 37 does it settle on “might”. “umbrella” passes through “optional” and “small” on the way. The hedge you read is the last of several candidates."],
       View: ({ trace }) => <LayerScene trace={trace} /> },
     { id: "where-it-looked", nav: "Where it looked", title: "What the model used to decide",
-      simple: "With a 5% chance of rain, why did Ama still say you “might” want an umbrella? We deleted each word of the document in turn and asked the model again. For “might” no single word decides: “dust”, “sunshine” and “5%” each nudge it a little. Compare the “5” in “5%”, which depends entirely on the tool result. Switch to “Where it looked” to see its attention instead.",
+      simple: "With a 5% chance of rain, why did Ama still say you “might” want an umbrella? We deleted each word of the document in turn and asked the model again. For “might” no single word decides: without “dust” or “sunshine” from the forecast it becomes less likely, without “rain” more likely, and no word moves it by more than about 17 points. Compare the “5” in “5%”: without the tool result’s “5%” its chance drops from 100% to 0. Switch to “Where it looked” to see its attention instead.",
       hood: "Leave-one-out ablation per word (tokens removed, model re-run, change in the chosen token’s probability), computed for selected steps. Attention is averaged over heads; position 0 is excluded as an attention sink. Attention indicates information flow, not causal importance; the ablation is the causal test.",
       more: "This is the same kind of question interpretability researchers ask, with simpler tools. Research methods such as attribution graphs trace the internal features involved, not just input words.",
       View: ({ trace }) => <LookedScene trace={trace} /> },
