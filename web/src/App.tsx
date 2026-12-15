@@ -67,9 +67,12 @@ export default function App() {
                 <h1>Glass Box</h1>
                 <p>What really happens when you chat with an AI assistant, shown with one real conversation.</p>
               </div>
-              <div className="mode" role="group" aria-label="Level of detail">
-                <button aria-pressed={!hood} onClick={() => setHood(false)}>Simple</button>
-                <button aria-pressed={hood} onClick={() => setHood(true)}>Under the hood</button>
+              <div className="hlinks">
+                <a className="ex-back" href={`${BASE}?view=explore`}>Trace explorer</a>
+                <div className="mode" role="group" aria-label="Level of detail">
+                  <button aria-pressed={!hood} onClick={() => setHood(false)}>Simple</button>
+                  <button aria-pressed={hood} onClick={() => setHood(true)}>Under the hood</button>
+                </div>
               </div>
             </div>
             <nav ref={navRef} aria-label="Scenes">

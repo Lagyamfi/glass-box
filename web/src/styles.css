@@ -194,3 +194,4 @@ button.node{font:inherit;color:inherit;text-align:left;cursor:pointer}
 .ex-alts{margin-top:8px}
 button.chip{font:inherit;border:0;color:inherit}
 @media(max-width:860px){.ex-main{grid-template-columns:minmax(0,1fr)}.ex-tl{position:static;max-height:40vh}}
+.hlinks{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
