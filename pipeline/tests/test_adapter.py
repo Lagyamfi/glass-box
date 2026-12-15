@@ -92,3 +92,45 @@ def test_words_group_tokens_by_whitespace_and_segment():
         ("<|im_start|>", "frame"), ("Hello", "user"), (" wor", "user"), ("ld", "user"), ("?", "user"),
         ("<|im_end|>", "frame"), ("5", "tool_result"), ("%", "tool_result")]]
     assert words(toks) == [(1, 2), (2, 5), (6, 8)]
+
+
+# ---- Granite 4.0 ---------------------------------------------------------------------------------
+from glassbox.adapters import GraniteAdapter, adapter_for  # noqa: E402
+
+G = GraniteAdapter(FakeTok())
+
+# Rendered by ibm-granite/granite-4.0-1b's own chat template (tool menu shortened).
+GDOC = (
+    "<|start_of_role|>system<|end_of_role|>SYS PROMPT\n\n"
+    "You are a helpful assistant with access to the following tools. You may call one or more tools."
+    "<tools>{}</tools><|end_of_text|>\n"
+    "<|start_of_role|>user<|end_of_role|>Hello?<|end_of_text|>\n"
+    "<|start_of_role|>assistant<|end_of_role|><tool_call>\n{\"name\": \"f\", \"arguments\": {}}\n</tool_call><|end_of_text|>\n"
+    "<|start_of_role|>user<|end_of_role|>\n<tool_response>\n{\"ok\": 1}\n</tool_response><|end_of_text|>\n"
+    "<|start_of_role|>assistant<|end_of_role|>"
+)
+
+
+def test_granite_spans_cover_each_part_in_order():
+    spans = G.spans(GDOC, MSGS)
+    assert [s.label for s in spans] == ["system", "tools", "user", "tool_call", "tool_result"]
+    tools = next(s for s in spans if s.label == "tools")
+    assert GDOC[tools.start:tools.end].startswith("You are a helpful assistant with access")
+    assert GDOC[tools.end:].startswith("<|end_of_text|>")
+
+
+def test_granite_parses_and_cleans():
+    [c] = G.parse_tool_calls('<tool_call>\n{"name": "get_weather_forecast", "arguments": {"city": "Kumasi"}}\n</tool_call>')
+    assert c.name == "get_weather_forecast" and c.arguments == {"city": "Kumasi"}
+    assert G.clean_output("It will be sunny.<|end_of_text|>junk") == "It will be sunny."
+
+
+def test_adapter_for_picks_family():
+    assert isinstance(adapter_for("ibm-granite/granite-4.0-1b", FakeTok()), GraniteAdapter)
+    assert isinstance(adapter_for("Qwen/Qwen3-4B", FakeTok()), QwenAdapter)
+    try:
+        adapter_for("meta-llama/Llama-3.2-1B", FakeTok())
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("unknown family must fail loudly")

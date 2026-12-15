@@ -194,7 +194,7 @@ def apply_variant(scenario: dict, key: str) -> dict:
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("scenario", type=pathlib.Path)
-    ap.add_argument("--model", default="Qwen/Qwen2.5-1.5B-Instruct")
+    ap.add_argument("--model", default="ibm-granite/granite-4.0-1b")
     ap.add_argument("--dtype", default="fp32", choices=["fp32", "bf16"])
     ap.add_argument("--out", type=pathlib.Path, required=True)
     ap.add_argument("--variant", help="record a what-if variant declared in the scenario, by key")

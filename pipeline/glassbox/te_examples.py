@@ -1,6 +1,7 @@
 """Precompute the forward-pass view's examples (shown while the model downloads).
 
     python -m glassbox.te_examples /path/granite-4.0-1b-forward-pass ../forward-pass/src/constants/examples
+    python -m glassbox.te_examples /path/granite-4.0-1b-forward-pass ../forward-pass/src/constants/examples --check
 
 Runs each example through the same compressed ONNX graph visitors download, so switching from an example
 to a live run shows the same numbers. Writes compact modules (raw scores + top logits) that
@@ -8,6 +9,7 @@ forward-pass/src/glassbox/examples.ts expands into Transformer Explainer's per-h
 """
 from __future__ import annotations
 
+import argparse
 import json
 import pathlib
 import sys
@@ -24,22 +26,21 @@ TOP_SHOWN = 50  # the explainer lists at most 50 candidates
 TOP = 200
 
 
-def main() -> None:
+def compute(model_dir: pathlib.Path) -> list[dict]:
+    """Run every example through the compressed ONNX graph; return the compact records."""
     import numpy as np
     import onnxruntime as ort
     from transformers import AutoTokenizer
 
-    model_dir, out_dir = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
     meta = json.loads((model_dir / "glassbox-forward-pass.json").read_text())
     tok = AutoTokenizer.from_pretrained(model_dir)
     sess = ort.InferenceSession(str(model_dir / "onnx" / meta["graph"]), providers=["CPUExecutionProvider"])
-    out_dir.mkdir(parents=True, exist_ok=True)
-    names = []
-    for n, prompt in enumerate(EXAMPLES):
+    out = []
+    for prompt in EXAMPLES:
         ids = tok(prompt, add_special_tokens=False)["input_ids"]
         logits, raw = sess.run(["final_logits", "attn_raw"], {"input": np.array([ids], dtype=np.int64)})
         top = np.argsort(-logits)[:TOP]
-        compact = {
+        out.append({
             "prompt": prompt,
             "tokens": [tok.decode([i]) for i in ids],
             "tokenIds": ids,
@@ -51,7 +52,14 @@ def main() -> None:
             # Display text of the leading candidates, so the page can draw the first prediction
             # before the tokenizer has loaded.
             "topTokens": [tok.decode([int(i)]) for i in top[:TOP_SHOWN]],
-        }
+        })
+    return out
+
+
+def write(examples: list[dict], out_dir: pathlib.Path) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    names = []
+    for n, compact in enumerate(examples):
         name = f"ex{n}"
         body = json.dumps(compact, separators=(",", ":"))
         (out_dir / f"{name}.js").write_text(
@@ -59,9 +67,52 @@ def main() -> None:
             "import { expandExample } from '~/glassbox/examples';\n"
             f"export const {name} = expandExample({body});\n")
         names.append(name)
-        best = tok.decode([int(top[0])])
-        print(f"{name}: {len(ids)} tokens, next {best!r} ({len(body) // 1024} KB)", file=sys.stderr)
+        print(f"{name}: {len(compact['tokens'])} tokens, next {compact['topTokens'][0]!r} ({len(body) // 1024} KB)",
+              file=sys.stderr)
     (out_dir / "index.js").write_text("".join(f"export {{ {n} }} from './{n}';\n" for n in names))
+
+
+def read(out_dir: pathlib.Path) -> list[dict]:
+    """The compact records stored in the generated modules."""
+    out = []
+    for n in range(len(EXAMPLES)):
+        text = (out_dir / f"ex{n}.js").read_text()
+        out.append(json.loads(text[text.index("expandExample(") + len("expandExample("):text.rindex(");")]))
+    return out
+
+
+def differences(stored: list[dict], fresh: list[dict], tol: float = 0.01) -> list[str]:
+    """What differs between stored and freshly computed examples (empty when they agree)."""
+    problems = []
+    for n, (a, b) in enumerate(zip(stored, fresh)):
+        for key in ("prompt", "tokenIds", "layers", "heads", "vocab"):
+            if a[key] != b[key]:
+                problems.append(f"ex{n}: {key} differs")
+        if [i for i, _ in a["top"][:TOP_SHOWN]] != [i for i, _ in b["top"][:TOP_SHOWN]]:
+            problems.append(f"ex{n}: top candidates differ")
+        worst = max(abs(x - y) for la, lb in zip(a["raw"], b["raw"]) for ha, hb in zip(la, lb) for x, y in zip(ha, hb))
+        if worst > tol:
+            problems.append(f"ex{n}: attention scores differ by up to {worst:.3f}")
+    if len(stored) != len(fresh):
+        problems.append("number of examples differs")
+    return problems
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("model_dir", type=pathlib.Path)
+    ap.add_argument("out_dir", type=pathlib.Path)
+    ap.add_argument("--check", action="store_true", help="compare the stored examples with the model; write nothing")
+    a = ap.parse_args(argv)
+    fresh = compute(a.model_dir)
+    if not a.check:
+        write(fresh, a.out_dir)
+        return
+    problems = differences(read(a.out_dir), fresh)
+    for p in problems:
+        print(p, file=sys.stderr)
+    print("examples match the model" if not problems else f"{len(problems)} problem(s)", file=sys.stderr)
+    raise SystemExit(1 if problems else 0)
 
 
 if __name__ == "__main__":

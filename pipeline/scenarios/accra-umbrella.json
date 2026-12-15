@@ -13,7 +13,7 @@
           "properties": {
             "city": {
               "type": "string",
-              "description": "City name, e.g. Accra"
+              "description": "City name"
             },
             "date": {
               "type": "string",

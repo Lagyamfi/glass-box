@@ -46,8 +46,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: forward-pass/package-lock.json }
       - run: npm ci --legacy-peer-deps
-      - run: npm run build
-        env: { BASE_PATH: /glass-box/forward-pass }
+      - run: npx playwright install --with-deps chromium
+      - name: Build against a model fixture (tokenizer only) and run the browser tests
+        run: npm run test:e2e
 
   deploy:
     # Publishes the site to GitHub Pages after both test jobs pass on main.
