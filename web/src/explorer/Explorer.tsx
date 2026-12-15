@@ -8,7 +8,7 @@ import type { ModelCall, Token, Trace } from "../trace/schema.gen";
 import { fetchJson, loadTrace, useAsync, type IndexEntry } from "../trace/load";
 import { fmt, groupTokens, pct, prob, showToken } from "../trace/derive";
 import { describe, previousCall, type Event } from "./events";
-import { countOps, diffTokens, type Op } from "./diff";
+import { cleanup, countOps, diffTokens, type Op } from "./diff";
 
 const BASE = import.meta.env.BASE_URL;
 const FOLD = 14; // unchanged tokens kept visible at each end of a long unchanged run
@@ -243,7 +243,7 @@ function CallDetail({ trace, call }: { trace: Trace; call: ModelCall }) {
         <button aria-pressed={view === "document"} onClick={() => setView("document")}>Whole document</button>
         <button aria-pressed={view === "output"} onClick={() => setView("output")}>What it wrote</button>
       </div>
-      {view === "changes" && prev && <Changes ops={diffTokens(prev.input.tokens ?? [], tokens)} />}
+      {view === "changes" && prev && <Changes ops={cleanup(diffTokens(prev.input.tokens ?? [], tokens))} />}
       {view === "document" && <Document tokens={tokens} />}
       {view === "output" && <Output call={call} />}
     </>

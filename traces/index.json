@@ -33,6 +33,35 @@
       "fidelity": 1,
       "model": "ibm-granite/granite-4.0-1b",
       "attachments": []
+    },
+    {
+      "id": "mcp-weather",
+      "title": "The weather tool, served over MCP",
+      "path": "mcp-weather.json",
+      "fidelity": 1,
+      "model": "ibm-granite/granite-4.0-1b",
+      "attachments": []
+    },
+    {
+      "id": "trip-compaction--truncate",
+      "title": "A long chat that outgrows its budget",
+      "path": "trip-compaction--truncate.json",
+      "fidelity": 1,
+      "model": "ibm-granite/granite-4.0-1b",
+      "variant": {
+        "of": "trip-compaction",
+        "change": "The app drops the oldest messages instead of summarising them",
+        "key": "truncate"
+      },
+      "attachments": []
+    },
+    {
+      "id": "trip-compaction",
+      "title": "A long chat that outgrows its budget",
+      "path": "trip-compaction.json",
+      "fidelity": 1,
+      "model": "ibm-granite/granite-4.0-1b",
+      "attachments": []
     }
   ]
 }
