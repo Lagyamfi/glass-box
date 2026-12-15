@@ -99,19 +99,25 @@ def int8_embeddings(model, min_elements: int = 1_000_000) -> None:
     model.graph.node.extend(new_nodes)
 
 
-def quantize(fp32: pathlib.Path) -> pathlib.Path:
+def quantize(fp32: pathlib.Path, out_name: str = "glassbox_q4.onnx") -> pathlib.Path:
     """4-bit weights for every MatMul (block size 32), written next to the fp32 graph as one data file."""
     import onnx
     from onnxruntime.quantization.matmul_nbits_quantizer import MatMulNBitsQuantizer
 
-    q = MatMulNBitsQuantizer(onnx.load(str(fp32)), block_size=32, is_symmetric=True, op_types_to_quantize=("MatMul",))
+    src = onnx.load(str(fp32))
+    if not src.graph.node:  # e.g. the export was cut short by a full disk
+        raise SystemExit(f"{fp32} has no graph nodes; re-run the export")
+    q = MatMulNBitsQuantizer(src, block_size=32, is_symmetric=True, op_types_to_quantize=("MatMul",))
     q.process()
     # The vocabulary table (100k x 2048) would stay at 32 bits (~820 MB). The 4-bit lookup op
     # (GatherBlockQuantized) is missing from the browser's WASM runtime, so use 8 bits with standard ops.
     int8_embeddings(q.model.model)
-    out = fp32.with_name("glassbox_q4.onnx")
+    out = fp32.with_name(out_name)  # the graph records its weights file as <out_name>.data
     q.model.save_model_to_file(str(out), use_external_data_format=True)
-    print(f"quantised to 4 bits: {out}", file=sys.stderr)
+    size = out.stat().st_size + sum(p.stat().st_size for p in out.parent.glob(out.name + ".data"))
+    if size < 10_000_000:
+        raise SystemExit(f"{out} is only {size} bytes; something went wrong")
+    print(f"quantised to 4 bits: {out} ({size / 1e9:.2f} GB)", file=sys.stderr)
     return out
 
 
