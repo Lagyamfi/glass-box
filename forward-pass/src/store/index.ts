@@ -28,11 +28,12 @@ export const isFetchingModel = writable(true);
 export const isLoaded = writable(false);
 
 export const inputTextExample = [
+	// Glass Box: examples from the story (each has precomputed data in constants/examples)
+	'Will it rain in Accra tomorrow? I should carry an',
+	"There is a 5% chance of rain in Accra tomorrow, so it's",
+	'The capital of Ghana is',
 	'Data visualization empowers users to',
-	'Artificial Intelligence is transforming the',
-	'As the spaceship was approaching the',
-	'On the deserted planet they discovered a',
-	'IEEE VIS conference highlights the'
+	'Artificial Intelligence is transforming the'
 ];
 
 const initialExIdx = 0;
@@ -47,6 +48,8 @@ export const tokens = writable<string[]>(ex0?.tokens);
 export const tokenIds = writable<number[]>(ex0?.tokenIds);
 
 export const modelMetaMap: Record<string, ModelMetaData> = {
+	// Glass Box: the forward pass runs Granite 4.0 1B (grouped-query attention: 16 query heads share 4 key/value heads)
+	'granite-4.0-1b': { layer_num: 40, attention_head_num: 16, dimension: 2048, mlp_dimension: 4096, vocab_size: 100352 },
 	gpt2: { layer_num: 12, attention_head_num: 12, dimension: 768, chunkTotal: 63 },
 	'gpt2-medium': { layer_num: 24, attention_head_num: 16, dimension: 1024 },
 	'gpt2-large': { layer_num: 36, attention_head_num: 20, dimension: 1280 }
@@ -74,7 +77,7 @@ export const inputText = writable(inputTextExample[initialExIdx]);
 // export const tokens = derived(inputText, ($inputText) => $inputText.trim().split(' '));
 
 // selected model and meta data
-const initialSelectedModel = 'gpt2';
+const initialSelectedModel = 'granite-4.0-1b'; // Glass Box
 export const selectedModel = writable(initialSelectedModel);
 export const modelMeta = derived(selectedModel, ($selectedModel) => modelMetaMap[$selectedModel]);
 

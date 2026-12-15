@@ -32,17 +32,16 @@
 	import { onMount } from 'svelte';
 	import classNames from 'classnames';
 	import { base } from '$app/paths';
-	// Glass Box: the model is loaded from a URL (Hugging Face) instead of being stored in the repository.
-	const MODEL_URL: string =
-		import.meta.env.VITE_TE_MODEL_URL ??
-		'https://huggingface.co/Ghana-NLP/gpt2-transformer-explainer/resolve/main';
-	import * as ort from 'onnxruntime-web';
+	// Glass Box: model and tokenizer locations are in ~/glassbox/config
+	import * as ort from 'onnxruntime-web/webgpu';
+	import { loadForwardPassModel } from '~/glassbox/loadModel';
+	import { tokenizerSource } from '~/glassbox/config';
 
 	import { adjustTemperature, runModel, fakeRunWithCachedData } from '~/utils/data';
 	import { fetchAndMergeChunks } from '~/utils/fetchChunks';
 	import WeightPopovers from '~/components/WeightPopovers.svelte';
 	import { fade } from 'svelte/transition';
-	import { AutoTokenizer } from '@xenova/transformers';
+	import { AutoTokenizer, env as tfEnv } from '@xenova/transformers';
 	import { ex0, ex1, ex2, ex3, ex4 } from '~/constants/examples';
 	import BlockTransition from '~/components/BlockTransition.svelte';
 	import QKV from '~/components/QKV.svelte';
@@ -56,10 +55,16 @@
 
 	// fetch model
 	onMount(async () => {
-		const gpt2Tokenizer = await AutoTokenizer.from_pretrained('Xenova/gpt2');
+		const src = tokenizerSource();
+		tfEnv.allowLocalModels = false;
+		if (src.remoteHost) {
+			tfEnv.remoteHost = src.remoteHost;
+			tfEnv.remotePathTemplate = src.remotePathTemplate!;
+		}
+		const tokenizer = await AutoTokenizer.from_pretrained(src.id);
 		active = true;
 
-		const unsubscribe = subscribeInputs(gpt2Tokenizer);
+		const unsubscribe = subscribeInputs(tokenizer);
 
 		if (!$isMobile) {
 			await fetchModel();
@@ -74,25 +79,9 @@
 
 	// Fetch model onnx
 	const fetchModel = async () => {
-		const chunkNum = 63; //TODO: move to model meta
-		const chunkUrls = Array(chunkNum)
-			.fill(0)
-			.map((d, i) => `${MODEL_URL}/gpt2.onnx.part${i}`);
-
-		// Fetch from cache
-		const { hasCache, mergedArray } = await fetchAndMergeChunks(chunkUrls);
-
-		// Create a Blob from the merged array
-		const blob = new Blob([mergedArray], { type: 'application/octet-stream' });
-
-		// Create a URL for the Blob
-		const url = URL.createObjectURL(blob);
-
-		// Create ONNX session using the Blob URL
-		const session = await ort.InferenceSession.create(url, {
-			// logSeverityLevel: 0
-		});
-
+		// Glass Box: one graph + one external weights file (Granite 4.0 1B), cached in the browser
+		const { session } = await loadForwardPassModel();
+		const hasCache = false;
 		modelSession.set(session);
 
 		isFetchingModel.set(false);

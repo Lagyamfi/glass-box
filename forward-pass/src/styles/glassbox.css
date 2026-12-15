@@ -96,3 +96,19 @@ a {
 input[type='range'] {
 	accent-color: var(--gb-acc);
 }
+/* Generate sits on the dark band, outside the white input */
+.top-bar .generate-button {
+	background: #fff !important;
+	border-color: #fff !important;
+	color: var(--gb-ink) !important;
+	font-weight: 600;
+}
+.top-bar .generate-button.active:hover,
+.top-bar .generate-button:focus {
+	color: var(--predicted-color) !important;
+}
+.top-bar .generate-button.disabled {
+	background: #ffffff33 !important;
+	border-color: transparent !important;
+	color: #c6d0ea !important;
+}

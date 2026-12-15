@@ -360,7 +360,7 @@
 				/>
 			</div>
 
-			<div class="size">({$modelMeta.dimension}, 50,257)</div>
+			<div class="size">({$modelMeta.dimension}, {($modelMeta.vocab_size ?? 50257).toLocaleString()})</div>
 		</div>
 		<div class="operator"><div class="symbol plus">+</div></div>
 		<div class="matrix flex flex-col items-center">
@@ -380,7 +380,7 @@
 				colorScale={weightColorScale}
 				highlightRow={highlightCol}
 			/>
-			<div class="size">(50,257)</div>
+			<div class="size">({($modelMeta.vocab_size ?? 50257).toLocaleString()})</div>
 		</div>
 		<div class="operator"><div class="symbol equal">=</div></div>
 		<div class="matrix flex flex-col items-center">
@@ -405,7 +405,7 @@
 					{highlightRow}
 				/>
 			</div>
-			<div class="size">(1, 50,257)</div>
+			<div class="size">(1, {($modelMeta.vocab_size ?? 50257).toLocaleString()})</div>
 		</div>
 	</div>
 	<div class="formula">
@@ -414,7 +414,7 @@
 				<Katex
 					displayMode
 					math={`
-	(Embedding_{1}×Weights_{1,1} + \\cdots + Embedding_{768}×Weights_{768,1})`}
+	(Embedding_{1}×Weights_{1,1} + \\cdots + Embedding_{${$modelMeta.dimension}}×Weights_{${$modelMeta.dimension},1})`}
 				/>
 			</span>
 			<span class="part2">
@@ -425,7 +425,7 @@
 			<Katex
 				displayMode
 				math={`
-	\\sum_{d=1}^{768} Embedding_{d} \\cdot Weights_{di} + Bias_j = Logits_{i} 
+	\\sum_{d=1}^{${$modelMeta.dimension}} Embedding_{d} \\cdot Weights_{di} + Bias_j = Logits_{i} 
 	`}
 			/>
 		</div>

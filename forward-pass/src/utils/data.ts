@@ -1,5 +1,7 @@
 import { PreTrainedTokenizer } from '@xenova/transformers';
-import * as ort from 'onnxruntime-web';
+import * as ort from 'onnxruntime-web/webgpu';
+import { toTeOutputs } from '~/glassbox/loadModel';
+import { MODEL_ID } from '~/glassbox/config';
 import {
 	modelData,
 	tokens,
@@ -140,23 +142,8 @@ export const getData = async (token_ids: number[]) => {
 		// Run inference
 		const results = await session.run(feeds);
 
-		// Extract the logits
-		const logits = results['linear_output'].data;
-
-		// Extract the dictionary values
-		const outputs = targetTensors.reduce(
-			(obj, key) => {
-				const out = results[key];
-				const processedData = {
-					// ...out,
-					data: reshapeArray([...out.cpuData], out.dims)
-				};
-				obj[key] = processedData;
-				return obj;
-			},
-			{} as ModelData['outputs']
-		);
-
+		// Glass Box: the graph returns stacked [layer, head, seq, seq] tensors; split them per head
+		const { logits, outputs } = toTeOutputs(results as Record<string, ort.Tensor>);
 		return {
 			logits,
 			outputs
@@ -334,10 +321,10 @@ function randomChoice(items: Probabilities): Probability {
 	return items[items.length - 1];
 }
 
-const attentionTensors = Array(modelMetaMap.gpt2.layer_num)
+const attentionTensors = Array(modelMetaMap[MODEL_ID].layer_num)
 	.fill(0)
 	.flatMap((_, i) => {
-		return Array(modelMetaMap.gpt2.attention_head_num)
+		return Array(modelMetaMap[MODEL_ID].attention_head_num)
 			.fill(0)
 			.flatMap((_, j) => [
 				`block_${i}_attn_head_${j}_attn`,
