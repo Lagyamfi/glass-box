@@ -1,7 +1,7 @@
 /* Generated from schema/trace.schema.json. Do not edit; run npm run types. */
 
 export interface Trace {
-  schema?: "glassbox-trace/0.1";
+  schema?: "glassbox-trace/0.1" | "glassbox-trace/0.2";
   id: string;
   title: string;
   /**
@@ -11,7 +11,18 @@ export interface Trace {
   provenance: Provenance;
   model: ModelInfo;
   harness: Harness;
-  events: (UserMessage | ModelCall | ToolCall | ToolResult | AssistantMessage | ContextEvent)[];
+  events: (
+    | SessionStart
+    | ToolDiscovery
+    | MemoryRead
+    | MemoryWrite
+    | UserMessage
+    | ModelCall
+    | ToolCall
+    | ToolResult
+    | AssistantMessage
+    | ContextEvent
+  )[];
   attachments?: Attachment[];
   variant?: Variant | null;
 }
@@ -53,12 +64,20 @@ export interface Harness {
    */
   name: string;
   system_prompt?: string | null;
+  /**
+   * Every tool offered to the model, after discovery.
+   */
   tools?: ToolDef[];
   sampling?: Sampling;
   /**
    * Name of the chat template, if known.
    */
   chat_template?: string | null;
+  context?: ContextPolicy | null;
+  /**
+   * Whether the harness keeps memories between sessions.
+   */
+  memory?: boolean;
 }
 export interface ToolDef {
   name: string;
@@ -78,6 +97,72 @@ export interface Sampling {
   repetition_penalty?: number | null;
   seed?: number | null;
 }
+/**
+ * What the harness does when the document would exceed its token budget.
+ */
+export interface ContextPolicy {
+  kind?: "none" | "truncate" | "compact";
+  /**
+   * Most tokens the harness lets a document have.
+   */
+  budget?: number | null;
+  /**
+   * Instruction used for compaction calls.
+   */
+  summary_prompt?: string | null;
+}
+/**
+ * A new conversation: the harness starts a fresh message list (only memory carries over).
+ */
+export interface SessionStart {
+  type: "session_start";
+  id: string;
+  /**
+   * Session number, starting at 1.
+   */
+  session: number;
+}
+/**
+ * The harness learns which tools exist. For MCP servers this is a real exchange (initialize, tools/list).
+ */
+export interface ToolDiscovery {
+  type: "tool_discovery";
+  id: string;
+  source: "python" | "mock" | "mcp" | "memory";
+  /**
+   * MCP server name, or the module providing the tools.
+   */
+  server?: string | null;
+  tools: ToolDef[];
+  messages?: McpMessage[];
+}
+/**
+ * One JSON-RPC message between the harness (MCP client) and an MCP server.
+ */
+export interface McpMessage {
+  direction: "to_server" | "from_server";
+  payload: {
+    [k: string]: unknown;
+  };
+}
+/**
+ * Saved memories pasted into the document at the start of a session.
+ */
+export interface MemoryRead {
+  type: "memory_read";
+  id: string;
+  items: string[];
+  injected_into?: "system_prompt";
+}
+/**
+ * The harness saved a memory because the model asked it to (with a tool call).
+ */
+export interface MemoryWrite {
+  type: "memory_write";
+  id: string;
+  tool_call_id: string;
+  item: string;
+}
 export interface UserMessage {
   type: "user_message";
   id: string;
@@ -90,6 +175,11 @@ export interface ModelCall {
    * Which user turn this call serves, starting at 1.
    */
   turn: number;
+  /**
+   * 'compaction': the harness asked the model to summarise older messages.
+   */
+  purpose?: "reply" | "compaction";
+  session?: number | null;
   input: ModelInput;
   output: ModelOutput;
   samples?: Sample[];
@@ -166,6 +256,12 @@ export interface ToolResult {
   tool_call_id: string;
   content: unknown;
   mocked?: boolean;
+  source?: ("python" | "mock" | "mcp" | "memory") | null;
+  server?: string | null;
+  /**
+   * MCP messages exchanged for this call.
+   */
+  messages?: McpMessage[];
 }
 export interface AssistantMessage {
   type: "assistant_message";
@@ -179,6 +275,19 @@ export interface ContextEvent {
   kind: "truncation" | "compaction";
   tokens_before?: number | null;
   tokens_after?: number | null;
+  budget?: number | null;
+  /**
+   * How many messages left the document.
+   */
+  removed_messages?: number | null;
+  /**
+   * Compaction: the summary that replaced them.
+   */
+  summary?: string | null;
+  /**
+   * Compaction: the model call that wrote the summary.
+   */
+  model_call_id?: string | null;
   note?: string | null;
 }
 /**

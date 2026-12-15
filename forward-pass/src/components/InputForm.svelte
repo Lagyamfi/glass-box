@@ -12,6 +12,7 @@
 		expandedBlock,
 		selectedExampleIdx,
 		isLoaded,
+		modelError,
 		isOnAnimation,
 		isMobile,
 		weightPopover,
@@ -213,6 +214,10 @@
 				{#if $isMobile}
 					<span class="helper-text"
 						>Try the examples. Please use a desktop computer to type your own text.</span
+					>
+				{:else if $modelError}
+					<span class="helper-text model-error" title={$modelError}
+						>The model could not be loaded, so only the examples work</span
 					>
 				{:else if $isLoaded && $isFetchingModel}
 					<span class="helper-text"

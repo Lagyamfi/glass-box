@@ -5,7 +5,7 @@
       "title": "Will it rain in Accra tomorrow?",
       "path": "accra-umbrella--rain-40.json",
       "fidelity": 1,
-      "model": "Qwen/Qwen3-4B",
+      "model": "ibm-granite/granite-4.0-1b",
       "variant": {
         "of": "accra-umbrella",
         "change": "The forecast says a 40% chance of rain instead of 5%",
@@ -18,7 +18,7 @@
       "title": "Will it rain in Accra tomorrow?",
       "path": "accra-umbrella--rain-90.json",
       "fidelity": 1,
-      "model": "Qwen/Qwen3-4B",
+      "model": "ibm-granite/granite-4.0-1b",
       "variant": {
         "of": "accra-umbrella",
         "change": "The forecast says a 90% chance of rain instead of 5%",
@@ -31,7 +31,7 @@
       "title": "Will it rain in Accra tomorrow?",
       "path": "accra-umbrella.json",
       "fidelity": 2,
-      "model": "Qwen/Qwen3-4B",
+      "model": "ibm-granite/granite-4.0-1b",
       "attachments": [
         {
           "kind": "internals",
@@ -39,6 +39,56 @@
           "description": "Logit lens, attention and leave-one-out for this run"
         }
       ]
+    },
+    {
+      "id": "mcp-weather",
+      "title": "The weather tool, served over MCP",
+      "path": "mcp-weather.json",
+      "fidelity": 1,
+      "model": "ibm-granite/granite-4.0-1b",
+      "attachments": []
+    },
+    {
+      "id": "memory-kumasi--not-asked",
+      "title": "Remembering where you live",
+      "path": "memory-kumasi--not-asked.json",
+      "fidelity": 1,
+      "model": "ibm-granite/granite-4.0-1b",
+      "variant": {
+        "of": "memory-kumasi",
+        "change": "The user mentions where they live but does not ask the app to remember it",
+        "key": "not-asked"
+      },
+      "attachments": []
+    },
+    {
+      "id": "memory-kumasi",
+      "title": "Remembering where you live",
+      "path": "memory-kumasi.json",
+      "fidelity": 1,
+      "model": "ibm-granite/granite-4.0-1b",
+      "attachments": []
+    },
+    {
+      "id": "trip-compaction--truncate",
+      "title": "A long chat that outgrows its budget",
+      "path": "trip-compaction--truncate.json",
+      "fidelity": 1,
+      "model": "ibm-granite/granite-4.0-1b",
+      "variant": {
+        "of": "trip-compaction",
+        "change": "The app drops the oldest messages instead of summarising them",
+        "key": "truncate"
+      },
+      "attachments": []
+    },
+    {
+      "id": "trip-compaction",
+      "title": "A long chat that outgrows its budget",
+      "path": "trip-compaction.json",
+      "fidelity": 1,
+      "model": "ibm-granite/granite-4.0-1b",
+      "attachments": []
     }
   ]
 }

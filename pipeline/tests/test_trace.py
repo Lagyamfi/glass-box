@@ -69,8 +69,10 @@ def test_checked_in_traces_validate(path):
     assert len(ids) == len(set(ids)), "event ids must be unique"
     known = set(ids)
     for e in t.events:
+        if e.type in ("tool_call", "tool_result", "assistant_message", "memory_write"):
+            assert getattr(e, "model_call_id", None) or getattr(e, "tool_call_id", None), f"{e.id} has no link"
         for ref in ("model_call_id", "tool_call_id"):
-            if hasattr(e, ref):
+            if getattr(e, ref, None) is not None:  # optional on some events (e.g. truncation has no model call)
                 assert getattr(e, ref) in known, f"{e.id} points at missing {ref}"
     for e in t.events:
         if e.type == "model_call" and e.input.tokens is not None:

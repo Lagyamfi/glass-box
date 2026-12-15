@@ -1,0 +1,84 @@
+{
+  "id": "memory-kumasi",
+  "title": "Remembering where you live",
+  "harness": {
+    "name": "Ama (demo chat app with memory)",
+    "system_prompt": "You are Ama, a friendly assistant in a chat app. Today's date is Sunday 13 December 2026. Answer in two or three short sentences. If you need live information such as the weather, use a tool instead of guessing. When the user tells you something about themselves that will help later, save it with the remember tool.",
+    "tools": [
+      {
+        "name": "get_weather_forecast",
+        "description": "Get the weather forecast for a city on a given date.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "city": {
+              "type": "string",
+              "description": "City name"
+            },
+            "date": {
+              "type": "string",
+              "description": "Date in YYYY-MM-DD format"
+            }
+          },
+          "required": [
+            "city",
+            "date"
+          ]
+        }
+      }
+    ],
+    "memory": true
+  },
+  "sessions": [
+    [
+      "Hello! I live in Kumasi and I am a teacher. Please remember where I live."
+    ],
+    [
+      "Will it rain where I live tomorrow?"
+    ]
+  ],
+  "mock_tools": {
+    "get_weather_forecast": {
+      "key": "city",
+      "results": {
+        "kumasi": {
+          "city": "Kumasi",
+          "date": "2026-12-14",
+          "condition": "Partly cloudy, afternoon showers possible",
+          "chance_of_rain": "40%",
+          "high_c": 31,
+          "low_c": 21
+        },
+        "accra": {
+          "city": "Accra",
+          "date": "2026-12-14",
+          "condition": "Hazy sunshine (Harmattan dust)",
+          "chance_of_rain": "5%",
+          "high_c": 32,
+          "low_c": 24
+        }
+      },
+      "default": {
+        "error": "city not found"
+      }
+    }
+  },
+  "notes": [
+    "Two separate conversations. The second starts from a fresh document; only the saved memory is carried over, pasted into the hidden instructions.",
+    "The weather results are made up for this demo."
+  ],
+  "variants": [
+    {
+      "key": "not-asked",
+      "change": "The user mentions where they live but does not ask the app to remember it",
+      "sessions": [
+        [
+          "Hello! I live in Kumasi. I am a teacher and I walk to school every morning."
+        ],
+        [
+          "Will it rain where I live tomorrow?"
+        ]
+      ]
+    }
+  ]
+}

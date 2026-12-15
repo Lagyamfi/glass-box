@@ -1,7 +1,11 @@
-"""Glass Box trace format, v0.1.
+"""Glass Box trace format, v0.2.
 
 A trace records one conversation between a person, a harness (the app) and a model, at whatever
 depth the source allows. Everything the web app shows is derived from a trace.
+
+v0.2 adds what agent harnesses do around the model (all additive; v0.1 traces stay valid): sessions,
+tool discovery (including MCP messages), memory reads and writes, context truncation and compaction
+with their budget and summary, and model calls the harness makes for itself (`purpose`).
 
 These Pydantic models are the source of truth. `python -m glassbox.schema` exports the JSON Schema
 in `schema/`, from which the web app's TypeScript types are generated.
@@ -12,7 +16,7 @@ from typing import Annotated, Any, Literal, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field
 
-SCHEMA_VERSION = "glassbox-trace/0.1"
+SCHEMA_VERSION = "glassbox-trace/0.2"
 
 Segment = Literal["system", "tools", "user", "assistant", "tool_call", "tool_result", "frame"]
 """Which part of the document a token belongs to. `frame` is chat-template markup added by the harness."""
@@ -64,12 +68,21 @@ class Sampling(_Model):
     seed: Optional[int] = None
 
 
+class ContextPolicy(_Model):
+    """What the harness does when the document would exceed its token budget."""
+    kind: Literal["none", "truncate", "compact"] = "none"
+    budget: Optional[int] = Field(default=None, description="Most tokens the harness lets a document have.")
+    summary_prompt: Optional[str] = Field(default=None, description="Instruction used for compaction calls.")
+
+
 class Harness(_Model):
     name: str = Field(description="The app or harness, e.g. 'Ama (demo chat app)'.")
     system_prompt: Optional[str] = None
-    tools: list[ToolDef] = Field(default_factory=list)
+    tools: list[ToolDef] = Field(default_factory=list, description="Every tool offered to the model, after discovery.")
     sampling: Sampling = Field(default_factory=Sampling)
     chat_template: Optional[str] = Field(default=None, description="Name of the chat template, if known.")
+    context: Optional[ContextPolicy] = None
+    memory: bool = Field(default=False, description="Whether the harness keeps memories between sessions.")
 
 
 class Token(_Model):
@@ -120,6 +133,45 @@ class Timing(_Model):
 
 # ---- events -------------------------------------------------------------------------------------
 
+class SessionStart(_Model):
+    """A new conversation: the harness starts a fresh message list (only memory carries over)."""
+    type: Literal["session_start"] = "session_start"
+    id: str
+    session: int = Field(description="Session number, starting at 1.")
+
+
+class McpMessage(_Model):
+    """One JSON-RPC message between the harness (MCP client) and an MCP server."""
+    direction: Literal["to_server", "from_server"]
+    payload: dict[str, Any]
+
+
+class ToolDiscovery(_Model):
+    """The harness learns which tools exist. For MCP servers this is a real exchange (initialize, tools/list)."""
+    type: Literal["tool_discovery"] = "tool_discovery"
+    id: str
+    source: Literal["python", "mock", "mcp", "memory"]
+    server: Optional[str] = Field(default=None, description="MCP server name, or the module providing the tools.")
+    tools: list[ToolDef]
+    messages: list[McpMessage] = Field(default_factory=list)
+
+
+class MemoryRead(_Model):
+    """Saved memories pasted into the document at the start of a session."""
+    type: Literal["memory_read"] = "memory_read"
+    id: str
+    items: list[str]
+    injected_into: Literal["system_prompt"] = "system_prompt"
+
+
+class MemoryWrite(_Model):
+    """The harness saved a memory because the model asked it to (with a tool call)."""
+    type: Literal["memory_write"] = "memory_write"
+    id: str
+    tool_call_id: str
+    item: str
+
+
 class UserMessage(_Model):
     type: Literal["user_message"] = "user_message"
     id: str
@@ -130,6 +182,9 @@ class ModelCall(_Model):
     type: Literal["model_call"] = "model_call"
     id: str
     turn: int = Field(description="Which user turn this call serves, starting at 1.")
+    purpose: Literal["reply", "compaction"] = Field(
+        default="reply", description="'compaction': the harness asked the model to summarise older messages.")
+    session: Optional[int] = None
     input: ModelInput
     output: ModelOutput
     samples: list[Sample] = Field(default_factory=list)
@@ -151,6 +206,9 @@ class ToolResult(_Model):
     tool_call_id: str
     content: Any
     mocked: bool = False
+    source: Optional[Literal["python", "mock", "mcp", "memory"]] = None
+    server: Optional[str] = None
+    messages: list[McpMessage] = Field(default_factory=list, description="MCP messages exchanged for this call.")
 
 
 class AssistantMessage(_Model):
@@ -166,11 +224,16 @@ class ContextEvent(_Model):
     kind: Literal["truncation", "compaction"]
     tokens_before: Optional[int] = None
     tokens_after: Optional[int] = None
+    budget: Optional[int] = None
+    removed_messages: Optional[int] = Field(default=None, description="How many messages left the document.")
+    summary: Optional[str] = Field(default=None, description="Compaction: the summary that replaced them.")
+    model_call_id: Optional[str] = Field(default=None, description="Compaction: the model call that wrote the summary.")
     note: Optional[str] = None
 
 
 Event = Annotated[
-    Union[UserMessage, ModelCall, ToolCall, ToolResult, AssistantMessage, ContextEvent],
+    Union[SessionStart, ToolDiscovery, MemoryRead, MemoryWrite, UserMessage, ModelCall, ToolCall, ToolResult,
+          AssistantMessage, ContextEvent],
     Field(discriminator="type"),
 ]
 
@@ -190,7 +253,7 @@ class Variant(_Model):
 
 
 class Trace(_Model):
-    schema_: Literal["glassbox-trace/0.1"] = Field(default=SCHEMA_VERSION, alias="schema")
+    schema_: Literal["glassbox-trace/0.1", "glassbox-trace/0.2"] = Field(default=SCHEMA_VERSION, alias="schema")
     id: str
     title: str
     fidelity: Literal[0, 1, 2] = Field(description="0 harness only, 1 + token probabilities, 2 + model internals.")

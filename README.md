@@ -1,50 +1,74 @@
 # Glass Box
 
-An interactive explainer of what actually happens when you chat with an AI assistant such as Claude or
-ChatGPT: the hidden document the app sends, tokens, next-token probabilities, the tool loop, resending the
-conversation, and the context window. It follows one real recorded conversation
-("Will it rain in Accra tomorrow? Should I carry an umbrella?").
+A workbench for understanding what happens inside LLM apps and agents: the hidden document the app builds,
+tokens, next-token probabilities, the tool loop, MCP, memory, the context budget and compaction, and what
+the model computes inside. Everything shown comes from real recorded runs of an open model
+(IBM Granite 4.0 1B), never from illustrations.
 
-Two views: **Simple** for non-technical audiences and **Under the hood** for raw prompts and API payloads.
+Live: https://lagyamfi.github.io/glass-box/
+
+| View | What it is |
+|------|------------|
+| **Story** (`/`) | One conversation ("Will it rain in Accra tomorrow?") in 14 steps, from the chat window down to the layers. Simple and Under-the-hood modes. |
+| **Trace explorer** (`/?view=explore`) | Any recorded run, event by event: sessions, tool discovery, MCP messages, memory, every model call's exact document and what changed since the previous call. |
+| **Forward pass** (`/forward-pass/`) | Granite running in the browser, drawn block by block (a fork of Transformer Explainer, see `forward-pass/`). |
 
 ## How it fits together
 
 ```
-pipeline/   Python: records traces by running a real open model through a harness loop
-schema/     trace.schema.json, generated from pipeline/glassbox/trace.py
-traces/     recorded traces the site shows (+ extras such as tokenizer comparisons)
-web/        the site: Vite + React + TypeScript, reads traces only
-docs/       plans and spike reports
-legacy/v1/  the first single-page prototype
+pipeline/      Python: the harness (agent loop), recorder, model internals, exports
+  glassbox/harness/   the app around the model: tool sources (Python, mock, MCP), context policy, memory
+  glassbox/servers/   demo tools, also runnable as MCP servers (python -m glassbox.servers.weather)
+  scenarios/          what to record: the app's prompt, tools, budget, memory, and the user's messages
+schema/        trace.schema.json and internals.schema.json, generated from pipeline/glassbox/trace.py
+traces/        recorded runs the site shows (traces/compare: other models, not loaded by the site)
+web/           the site: Vite + React + TypeScript, reads traces only
+forward-pass/  the forward-pass view (SvelteKit fork of Transformer Explainer; see its GLASSBOX_CHANGES.md)
+deploy/        hosting shells for the engine (Hugging Face Space, cluster)
+docs/          plans and spike reports
 ```
 
-Everything the site shows comes from a **trace** (`glassbox-trace/0.1`): a record of the conversation, each
-model call's exact input tokens (labelled by part: system prompt, tool menu, user turn, ...), every generated
-token with the model's top alternatives, tool calls and results. Traces carry a fidelity level (0 harness only,
-1 with probabilities, 2 with model internals) so imported logs from closed models can be shown honestly.
+A **trace** (`glassbox-trace/0.2`) records a run: every event the app went through (session start, tool
+discovery with MCP messages, memory reads and writes, user messages, model calls, tool calls and results,
+context truncation or compaction) and, for each model call, the exact input tokens labelled by part (system
+prompt, tool menu, user turn, ...) and every generated token with the model's top alternatives. Fidelity:
+0 app events only, 1 with probabilities, 2 with model internals (an attached sidecar: logit lens, attention,
+leave-one-out tests).
+
+## The harness
+
+`glassbox.harness` is a small but complete agent loop, written to be read:
+
+- **Tools** come from sources that *discover* them and *run* them: Python functions, recorded mock results,
+  or MCP servers over stdio (the official MCP Python SDK; the trace keeps every JSON-RPC message).
+- **Context**: a token budget with a policy. `truncate` drops the oldest whole exchanges (a tool call never
+  loses its result); `compact` asks the model to summarise them, and that summarising call is recorded too.
+- **Memory**: a `remember` tool; saved notes are pasted into the system prompt of later sessions.
+
+Scenario files configure all of this; see the docstring of `pipeline/glassbox/record.py`.
 
 ## Develop
 
 ```bash
-# site
-cd web && npm install && npm run dev        # http://localhost:5173
-
-# tests
+cd web && npm install && npm run dev                 # http://localhost:5173
 cd web && npm test && npm run build && npx playwright test
-cd pipeline && pip install -e ".[dev]" && pytest
+cd pipeline && pip install -e ".[dev]" && pytest     # no model needed: a scripted model stands in
+cd forward-pass && npm ci --legacy-peer-deps && npm run test:e2e
 ```
 
-## Record a trace
+## Record
 
 ```bash
 cd pipeline
 pip install -e ".[ml,dev]"   # CPU torch: pip install --index-url https://download.pytorch.org/whl/cpu torch
-python -m glassbox.record scenarios/accra-umbrella.json --model Qwen/Qwen2.5-1.5B-Instruct --out ../traces/accra-umbrella.json
-python -m glassbox.extras.tokenizers --out ../traces/extras/tokenizer-compare.json
+python -m glassbox.record scenarios/accra-umbrella.json --out ../traces/accra-umbrella.json
+python -m glassbox.record scenarios/accra-umbrella.json --variant rain-90 --out ../traces/accra-umbrella--rain-90.json
+python -m glassbox.internals ../traces/accra-umbrella.json --focus m2@14   # logit lens, attention, leave-one-out
+python -m glassbox.index ../traces
 ```
 
-Model-specific details (chat template, tool-call format, document segmentation) live in
-`pipeline/glassbox/adapters/`. To use another model family, add an adapter.
+The default model is `ibm-granite/granite-4.0-1b` (`--model` to change it). Model-specific details (chat
+template, tool-call format, document segmentation) live in `pipeline/glassbox/adapters/`.
 
 If you change `pipeline/glassbox/trace.py`, regenerate the schema and types:
 
@@ -55,6 +79,8 @@ cd ../web && npm run types
 
 ## Honesty notes
 
-Tokens, probabilities and replies come from a real run of a small open model. The weather results are mocked,
-the system prompt was written for the demo, and the Twi sentence is a placeholder awaiting review by a Twi speaker.
-See `docs/spikes/model-choice.md` for why this model, and `docs/PLAN-v2.md` for where this is going.
+Tokens, probabilities, replies and internals come from real runs of a small open model. Each trace's notes say
+what was staged: mocked weather results are labelled as mocked, system prompts were written for the demos, and
+the MCP scenario uses live Open-Meteo data from its recording day. The browser views run the same model with
+4-bit weights, so their numbers differ slightly from the full-precision recordings. The Twi sentence is a
+placeholder awaiting review by a Twi speaker. See `docs/` for the plans and model-choice reports.

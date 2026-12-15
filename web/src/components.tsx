@@ -87,7 +87,7 @@ export function DocView({ call, from = 0, toolSummary }: { call: ModelCall; from
     <>
       {groups.map((g, i) => {
         if (g.segment === "frame") {
-          const roles = [...g.text.matchAll(/<\|im_start\|>(\w+)/g)].map((m) => m[1]);
+          const roles = [...g.text.matchAll(/<\|im_start\|>(\w+)|<\|start_of_role\|>(\w+)<\|end_of_role\|>/g)].map((m) => m[1] ?? m[2]);
           return roles.map((r, k) => (
             <div key={`${i}-${k}`} className="role">start of {r === "assistant" ? "Ama" : r === "system" ? "instructions" : "user"} part</div>
           ));

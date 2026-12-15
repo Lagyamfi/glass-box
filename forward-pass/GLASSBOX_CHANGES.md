@@ -70,3 +70,13 @@ Sizes and constants come from the model entry in `src/store/index.ts` (`kv_head_
 - `src/styles/glassbox.css`: the Generate button is white on the dark band (it was dark text on dark).
 - `src/app.html`: Red Hat fonts instead of Jersey 10; page title and share metadata point to Glass Box and credit
   Transformer Explainer.
+
+## Tests
+- `e2e/forward-pass.spec.ts` (Playwright, `npm run test:e2e`, run in CI): the page starts on the stored
+  examples, switching example redraws the prediction, and the diagram shows Granite's parts. The build points
+  at a model fixture with the tokenizer but no weights (`e2e/fetch-fixture.mjs`, served by `e2e/serve.mjs`), so
+  the tests also cover the "model could not be loaded" path without a 1.2 GB download.
+- If the model or tokenizer fails to load, the page now says so and keeps working on the stored examples
+  (`modelError` in `src/store/index.ts`) instead of leaving an unhandled error.
+- `pipeline/tests/test_te_examples.py` checks the stored examples' structure and that they match the page's example
+  list; `python -m glassbox.te_examples <model_dir> <examples_dir> --check` compares them with the model itself.

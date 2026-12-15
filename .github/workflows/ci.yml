@@ -15,7 +15,9 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -e ".[dev]"
-      - name: Tests (adapters, trace format, checked-in traces)
+      - name: Lint (unused names, undefined names)
+        run: python -m pyflakes glassbox tests
+      - name: Tests (adapters, harness, MCP, trace format, checked-in traces)
         run: pytest -q
       - name: Schema is up to date
         run: python -m glassbox.schema | diff - ../schema/trace.schema.json
@@ -46,8 +48,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: forward-pass/package-lock.json }
       - run: npm ci --legacy-peer-deps
-      - run: npm run build
-        env: { BASE_PATH: /glass-box/forward-pass }
+      - run: npx playwright install --with-deps chromium
+      - name: Build against a model fixture (tokenizer only) and run the browser tests
+        run: npm run test:e2e
 
   deploy:
     # Publishes the site to GitHub Pages after both test jobs pass on main.

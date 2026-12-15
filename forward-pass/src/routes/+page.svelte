@@ -14,6 +14,7 @@
 		modelData,
 		modelSession,
 		isFetchingModel,
+		modelError,
 		selectedExampleIdx,
 		isMobile,
 		isOnBlockTransition,
@@ -61,13 +62,28 @@
 			tfEnv.remoteHost = src.remoteHost;
 			tfEnv.remotePathTemplate = src.remotePathTemplate!;
 		}
-		const tokenizer = await AutoTokenizer.from_pretrained(src.id);
+		let tokenizer;
+		try {
+			tokenizer = await AutoTokenizer.from_pretrained(src.id);
+		} catch (e) {
+			// Glass Box: without a tokenizer nothing can run; still show the first stored example
+			console.warn('tokenizer not loaded:', e);
+			modelError.set(e instanceof Error ? e.message : String(e));
+			active = true;
+			return;
+		}
 		active = true;
 
 		const unsubscribe = subscribeInputs(tokenizer);
 
 		if (!$isMobile) {
-			await fetchModel();
+			try {
+				await fetchModel();
+			} catch (e) {
+				// Glass Box: keep the page usable on the stored examples
+				console.warn('forward-pass model not loaded:', e);
+				modelError.set(e instanceof Error ? e.message : String(e));
+			}
 		}
 
 		// Glass Box: open with the text the visitor was looking at in the story (?text=...)

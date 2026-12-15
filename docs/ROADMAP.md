@@ -1,0 +1,38 @@
+# Glass Box roadmap
+
+**Focus (Dec 2026):** a workbench for understanding LLMs and agents, first for our own learning. Public polish
+comes later. Keep each topic simple to show but technically accurate: every number comes from a real run, and
+anything staged (mocked results, invented prompts) is labelled in the trace.
+
+## Topics and where they live
+
+| Topic | Status | Harness part | Trace events | Scenario |
+|-------|--------|--------------|--------------|----------|
+| Tokens, next-token probabilities, sampling | done | model (`harness/model.py`) | `model_call` steps and samples | accra-umbrella |
+| Inside the model (logit lens, attention, leave-one-out) | done | `internals.py` | internals sidecar | accra-umbrella |
+| Forward pass, block by block | done | `forward-pass/` (browser) | — | five examples |
+| Tool calls and the tool loop | done | `harness/loop.py`, `harness/tools.py` | `tool_call`, `tool_result` | accra-umbrella |
+| MCP (stdio, tools) | done | `harness/mcp.py`, `servers/` | `tool_discovery` with JSON-RPC, `tool_result.messages` | mcp-weather |
+| Memory across sessions | done | `harness/memory.py` | `session_start`, `memory_read`, `memory_write` | memory-kumasi |
+| Context budget: truncation and compaction | done | `harness/context.py` | `context_event`, `model_call.purpose = compaction` | trip-compaction (+ truncate) |
+| MCP resources and prompts | next | `harness/mcp.py` | new discovery kinds | — |
+| Parallel tool calls, tool errors and retries | next | `harness/loop.py` | existing events | — |
+| Prompt caching (what is reused between calls) | later | model | per-call cached-prefix length | — |
+| Retrieval (RAG) as a tool | later | a server in `servers/` | existing events | — |
+| Sub-agents (an agent as a tool) | later | nested harness | child trace link | — |
+| Imported real agent sessions (Claude Code, API logs) | later | importers | fidelity 0 traces | — |
+
+## Adding a topic
+
+1. Add the behaviour to `pipeline/glassbox/harness/` as a swappable part; keep it small enough to read.
+2. Record what it does as trace events (`pipeline/glassbox/trace.py`); keep the format additive and bump the
+   minor version. Regenerate `schema/` and `web/src/trace/*.gen.ts`.
+3. Test it with the scripted model in `pipeline/tests/test_harness.py` (no torch needed).
+4. Write a scenario in `pipeline/scenarios/` and record it with Granite.
+5. Teach the trace explorer to describe the new events (`web/src/explorer/events.ts`).
+
+## Known limits
+
+- One small open model (Granite 4.0 1B). Bigger models behave better; the machinery is the same.
+- The forward-pass view cannot show a whole recorded model call: it takes about a dozen words of plain text.
+- The hosted engine (Hugging Face ZeroGPU Space) is parked; recording runs locally on CPU.

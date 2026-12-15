@@ -25,6 +25,8 @@ export const isTextbookOpen = writable<boolean>(true);
 // is transformer running?
 export const isModelRunning = writable(false);
 export const isFetchingModel = writable(true);
+// Glass Box: set when the model could not be loaded; the page keeps working on the stored examples
+export const modelError = writable<string | null>(null);
 export const isLoaded = writable(false);
 
 export const inputTextExample = [

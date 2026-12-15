@@ -20,7 +20,7 @@ import pathlib
 import sys
 import time
 
-from .trace import (INTERNALS_VERSION, Ablation, Attachment, CallInternals, Internals, ModelCall, StepInternals, Trace,
+from .trace import (Ablation, Attachment, CallInternals, Internals, ModelCall, StepInternals, Trace,
                     WordEffect)
 
 LENS_K = 3

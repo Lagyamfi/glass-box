@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Trace } from "./trace/schema.gen";
 import { scenes, type TokenizerCompare } from "./scenes";
 import { ModeContext } from "./mode";
+import { SUPPORTED } from "./trace/load";
 
 const BASE = import.meta.env.BASE_URL;
 const TRACE_URL = `${BASE}traces/accra-umbrella.json`;
@@ -13,7 +14,7 @@ async function load(): Promise<Loaded> {
   const [t, k] = await Promise.all([fetch(TRACE_URL), fetch(TOKENIZERS_URL)]);
   if (!t.ok || !k.ok) throw new Error("Could not load the recorded run.");
   const trace = (await t.json()) as Trace;
-  if (trace.schema !== "glassbox-trace/0.1") throw new Error(`Unsupported trace format: ${trace.schema}`);
+  if (!SUPPORTED.includes(trace.schema ?? "")) throw new Error(`Unsupported trace format: ${trace.schema}`);
   return { trace, tokenizers: (await k.json()) as TokenizerCompare };
 }
 
@@ -66,9 +67,12 @@ export default function App() {
                 <h1>Glass Box</h1>
                 <p>What really happens when you chat with an AI assistant, shown with one real conversation.</p>
               </div>
-              <div className="mode" role="group" aria-label="Level of detail">
-                <button aria-pressed={!hood} onClick={() => setHood(false)}>Simple</button>
-                <button aria-pressed={hood} onClick={() => setHood(true)}>Under the hood</button>
+              <div className="hlinks">
+                <a className="ex-back" href={`${BASE}?view=explore`}>Trace explorer</a>
+                <div className="mode" role="group" aria-label="Level of detail">
+                  <button aria-pressed={!hood} onClick={() => setHood(false)}>Simple</button>
+                  <button aria-pressed={hood} onClick={() => setHood(true)}>Under the hood</button>
+                </div>
               </div>
             </div>
             <nav ref={navRef} aria-label="Scenes">
