@@ -1,0 +1,16 @@
+{
+  "id": "mcp-weather",
+  "title": "The weather tool, served over MCP",
+  "harness": {
+    "name": "Ama (demo chat app, tools over MCP)",
+    "system_prompt": "You are Ama, a friendly assistant in a chat app. Today's date is {weekday} {today}. Answer in two or three short sentences. If you need live information such as the weather, use a tool instead of guessing.",
+    "mcp": [{"module": "glassbox.servers.weather", "name": "weather"}]
+  },
+  "turns": [
+    "Will it rain in Accra tomorrow? Should I carry an umbrella?"
+  ],
+  "notes": [
+    "The weather tool runs in a separate MCP server process (glassbox.servers.weather) and returns live data from Open-Meteo on the day of recording.",
+    "The model sees the same kind of tool menu as with any other tool; MCP changes how the app finds and runs tools, not what the model reads."
+  ]
+}

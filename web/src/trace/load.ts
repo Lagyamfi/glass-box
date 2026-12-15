@@ -15,6 +15,9 @@ export interface IndexEntry {
   attachments: { kind: "internals"; path: string; description?: string }[];
 }
 
+/** Trace format versions this app reads (0.2 only adds events and fields). */
+export const SUPPORTED: string[] = ["glassbox-trace/0.1", "glassbox-trace/0.2"];
+
 const cache = new Map<string, Promise<unknown>>();
 
 export function fetchJson<T>(path: string): Promise<T> {
@@ -29,7 +32,7 @@ export function fetchJson<T>(path: string): Promise<T> {
 
 export async function loadTrace(path: string): Promise<Trace> {
   const t = await fetchJson<Trace>(path);
-  if (t.schema !== "glassbox-trace/0.1") throw new Error(`Unsupported trace format: ${t.schema}`);
+  if (!SUPPORTED.includes(t.schema ?? "")) throw new Error(`Unsupported trace format: ${t.schema}`);
   return t;
 }
 

@@ -80,3 +80,13 @@ def test_both_shells_expose_the_same_operations():
     http = set(re.findall(r'@app\.(?:get|post)\("/v1/(\w+)"', (ROOT / "pipeline/glassbox/serve/http.py").read_text()))
     space = set(re.findall(r'api_name="(\w+)"', (ROOT / "pipeline/glassbox/serve/space.py").read_text())) - {"gpu_check"}
     assert http == space == {"info", "record", "internals", "ablate"}
+
+
+def test_public_scenarios_cannot_name_code_to_run():
+    base = {"turns": ["Hi"], "harness": {"name": "x", "system_prompt": "x"}}
+    for key, value in [("python", ["os:system"]), ("mcp", [{"module": "glassbox.servers.weather"}]), ("memory", True)]:
+        with pytest.raises(EngineError, match="not allowed"):
+            check_scenario({**base, "harness": {**base["harness"], key: value}})
+    with pytest.raises(EngineError, match="sessions"):
+        check_scenario({**base, "sessions": [["a"], ["b"]]})
+    check_scenario({**base, "harness": {**base["harness"], "context": {"kind": "truncate", "budget": 500}}})

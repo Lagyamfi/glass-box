@@ -126,6 +126,53 @@
           ],
           "default": null
         },
+        "budget": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "removed_messages": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How many messages left the document."
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Compaction: the summary that replaced them."
+        },
+        "model_call_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Compaction: the model call that wrote the summary."
+        },
         "note": {
           "anyOf": [
             {
@@ -144,6 +191,47 @@
         "kind"
       ],
       "title": "ContextEvent",
+      "type": "object"
+    },
+    "ContextPolicy": {
+      "additionalProperties": false,
+      "description": "What the harness does when the document would exceed its token budget.",
+      "properties": {
+        "kind": {
+          "default": "none",
+          "enum": [
+            "none",
+            "truncate",
+            "compact"
+          ],
+          "type": "string"
+        },
+        "budget": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Most tokens the harness lets a document have."
+        },
+        "summary_prompt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Instruction used for compaction calls."
+        }
+      },
+      "title": "ContextPolicy",
       "type": "object"
     },
     "Harness": {
@@ -165,6 +253,7 @@
           "default": null
         },
         "tools": {
+          "description": "Every tool offered to the model, after discovery.",
           "items": {
             "$ref": "#/$defs/ToolDef"
           },
@@ -184,12 +273,111 @@
           ],
           "default": null,
           "description": "Name of the chat template, if known."
+        },
+        "context": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContextPolicy"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "memory": {
+          "default": false,
+          "description": "Whether the harness keeps memories between sessions.",
+          "type": "boolean"
         }
       },
       "required": [
         "name"
       ],
       "title": "Harness",
+      "type": "object"
+    },
+    "McpMessage": {
+      "additionalProperties": false,
+      "description": "One JSON-RPC message between the harness (MCP client) and an MCP server.",
+      "properties": {
+        "direction": {
+          "enum": [
+            "to_server",
+            "from_server"
+          ],
+          "type": "string"
+        },
+        "payload": {
+          "additionalProperties": true,
+          "type": "object"
+        }
+      },
+      "required": [
+        "direction",
+        "payload"
+      ],
+      "title": "McpMessage",
+      "type": "object"
+    },
+    "MemoryRead": {
+      "additionalProperties": false,
+      "description": "Saved memories pasted into the document at the start of a session.",
+      "properties": {
+        "type": {
+          "const": "memory_read",
+          "default": "memory_read",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "injected_into": {
+          "const": "system_prompt",
+          "default": "system_prompt",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "items"
+      ],
+      "title": "MemoryRead",
+      "type": "object"
+    },
+    "MemoryWrite": {
+      "additionalProperties": false,
+      "description": "The harness saved a memory because the model asked it to (with a tool call).",
+      "properties": {
+        "type": {
+          "const": "memory_write",
+          "default": "memory_write",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "tool_call_id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "tool_call_id",
+        "item"
+      ],
+      "title": "MemoryWrite",
       "type": "object"
     },
     "ModelCall": {
@@ -206,6 +394,26 @@
         "turn": {
           "description": "Which user turn this call serves, starting at 1.",
           "type": "integer"
+        },
+        "purpose": {
+          "default": "reply",
+          "description": "'compaction': the harness asked the model to summarise older messages.",
+          "enum": [
+            "reply",
+            "compaction"
+          ],
+          "type": "string"
+        },
+        "session": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "input": {
           "$ref": "#/$defs/ModelInput"
@@ -570,6 +778,31 @@
       "title": "Sampling",
       "type": "object"
     },
+    "SessionStart": {
+      "additionalProperties": false,
+      "description": "A new conversation: the harness starts a fresh message list (only memory carries over).",
+      "properties": {
+        "type": {
+          "const": "session_start",
+          "default": "session_start",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "session": {
+          "description": "Session number, starting at 1.",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "session"
+      ],
+      "title": "SessionStart",
+      "type": "object"
+    },
     "Step": {
       "additionalProperties": false,
       "description": "One generated token and what else the model considered.",
@@ -736,6 +969,61 @@
       "title": "ToolDef",
       "type": "object"
     },
+    "ToolDiscovery": {
+      "additionalProperties": false,
+      "description": "The harness learns which tools exist. For MCP servers this is a real exchange (initialize, tools/list).",
+      "properties": {
+        "type": {
+          "const": "tool_discovery",
+          "default": "tool_discovery",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "python",
+            "mock",
+            "mcp",
+            "memory"
+          ],
+          "type": "string"
+        },
+        "server": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "MCP server name, or the module providing the tools."
+        },
+        "tools": {
+          "items": {
+            "$ref": "#/$defs/ToolDef"
+          },
+          "type": "array"
+        },
+        "messages": {
+          "items": {
+            "$ref": "#/$defs/McpMessage"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "source",
+        "tools"
+      ],
+      "title": "ToolDiscovery",
+      "type": "object"
+    },
     "ToolResult": {
       "additionalProperties": false,
       "properties": {
@@ -754,6 +1042,41 @@
         "mocked": {
           "default": false,
           "type": "boolean"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "enum": [
+                "python",
+                "mock",
+                "mcp",
+                "memory"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "server": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "messages": {
+          "description": "MCP messages exchanged for this call.",
+          "items": {
+            "$ref": "#/$defs/McpMessage"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -817,8 +1140,11 @@
   "additionalProperties": false,
   "properties": {
     "schema": {
-      "const": "glassbox-trace/0.1",
-      "default": "glassbox-trace/0.1",
+      "default": "glassbox-trace/0.2",
+      "enum": [
+        "glassbox-trace/0.1",
+        "glassbox-trace/0.2"
+      ],
       "type": "string"
     },
     "id": {
@@ -851,14 +1177,30 @@
           "mapping": {
             "assistant_message": "#/$defs/AssistantMessage",
             "context_event": "#/$defs/ContextEvent",
+            "memory_read": "#/$defs/MemoryRead",
+            "memory_write": "#/$defs/MemoryWrite",
             "model_call": "#/$defs/ModelCall",
+            "session_start": "#/$defs/SessionStart",
             "tool_call": "#/$defs/ToolCall",
+            "tool_discovery": "#/$defs/ToolDiscovery",
             "tool_result": "#/$defs/ToolResult",
             "user_message": "#/$defs/UserMessage"
           },
           "propertyName": "type"
         },
         "oneOf": [
+          {
+            "$ref": "#/$defs/SessionStart"
+          },
+          {
+            "$ref": "#/$defs/ToolDiscovery"
+          },
+          {
+            "$ref": "#/$defs/MemoryRead"
+          },
+          {
+            "$ref": "#/$defs/MemoryWrite"
+          },
           {
             "$ref": "#/$defs/UserMessage"
           },

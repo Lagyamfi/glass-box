@@ -38,7 +38,7 @@ class Engine:
         from .model import load
         from .record import Recorder
 
-        self.model_id = model_id or os.environ.get("GLASSBOX_MODEL", "Qwen/Qwen3-4B")
+        self.model_id = model_id or os.environ.get("GLASSBOX_MODEL", "ibm-granite/granite-4.0-1b")
         self.dtype = dtype or os.environ.get("GLASSBOX_DTYPE", "bf16")
         self.loaded = load(self.model_id, self.dtype, device or os.environ.get("GLASSBOX_DEVICE"), eager_attention=True)
         self.recorder = Recorder(self.model_id, self.dtype, loaded=self.loaded)
@@ -86,11 +86,20 @@ class Engine:
                     raise EngineError(f"model call {e.id} is longer than {MAX_TRACE_TOKENS} tokens")
 
 
+PUBLIC_HARNESS_KEYS = {"name", "system_prompt", "tools", "context"}
+
+
 def check_scenario(s: dict) -> None:
     turns = s.get("turns")
     if not isinstance(turns, list) or not turns or not all(isinstance(t, str) for t in turns):
         raise EngineError("scenario.turns must be a non-empty list of strings")
     if len(turns) > MAX_TURNS or any(len(t) > MAX_TURN_CHARS for t in turns):
         raise EngineError(f"at most {MAX_TURNS} turns of up to {MAX_TURN_CHARS} characters")
+    # Scenarios from visitors may not name code to run (python tools, MCP servers) or start several sessions.
+    unsafe = set(s.get("harness", {})) - PUBLIC_HARNESS_KEYS
+    if unsafe:
+        raise EngineError(f"harness keys not allowed here: {', '.join(sorted(unsafe))}")
+    if "sessions" in s:
+        raise EngineError("scenario.sessions is not allowed here; use turns")
     if len(s.get("harness", {}).get("system_prompt", "")) > MAX_SYSTEM_CHARS:
         raise EngineError(f"system prompt is longer than {MAX_SYSTEM_CHARS} characters")
