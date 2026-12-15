@@ -51,7 +51,8 @@ test("keyboard and buttons move between scenes", async ({ page }) => {
 test("under the hood shows the raw document and API request", async ({ page }) => {
   await page.goto("/#whats-sent");
   await page.getByRole("button", { name: "Under the hood" }).click();
-  await expect(page.locator("pre.raw")).toContainText("<|im_start|>system");
+  // the document's first characters are the chat template's opening marker, whatever the model family
+  await expect(page.locator("pre.raw")).toContainText(first.input.text.slice(0, 20));
   await page.goto("/#the-chat");
   await expect(page.locator(".only-hood pre")).toContainText('"tools"');
 });
@@ -114,4 +115,18 @@ test("layer by layer links to the forward pass with the answer so far", async ({
   const answer = calls.find((c: any) => c.turn === 1 && c.output.stop_reason !== "tool_use");
   const prefix = answer.output.steps.slice(0, 2).map((s: any) => s.token.text).join("").trim().split(/\s+/).slice(-12).join(" ");
   expect(url.searchParams.get("text")).toBe(prefix);
+});
+
+test("the trace explorer shows the timeline and what changed between model calls", async ({ page }) => {
+  const errors = watchErrors(page);
+  const second = calls[1];
+  await page.goto(`/?view=explore&trace=accra-umbrella.json&event=${second.id}`);
+  await expect(page.getByRole("heading", { name: "Trace explorer" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Timeline" }).getByRole("button")).toHaveCount(trace.events.length);
+  // the second call differs from the first by the tool call and its result: shown as added tokens
+  await expect(page.getByRole("button", { name: `Changes since ${first.id}` })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".ex-doc .d-add").first()).toBeVisible();
+  await page.getByRole("button", { name: "What it wrote" }).click();
+  await expect(page.locator(".ex-detail .chips .chip")).toHaveCount(second.output.steps.length);
+  expect(errors).toEqual([]);
 });

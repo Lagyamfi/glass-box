@@ -4,7 +4,7 @@
   "harness": {
     "name": "Ama (demo chat app, small context budget)",
     "system_prompt": "You are Ama, a friendly travel assistant in a chat app. Today's date is Monday 14 December 2026. Answer in two or three short sentences.",
-    "context": {"kind": "compact", "budget": 420}
+    "context": {"kind": "compact", "budget": 200}
   },
   "turns": [
     "Hi! My sister Esi and I are travelling from Accra to Kumasi on Saturday 19 December.",
@@ -14,14 +14,14 @@
     "Remind me: who am I travelling with, and on which date do we leave?"
   ],
   "notes": [
-    "The app here allows only 420 tokens per document, far less than the model could read, so that a short chat shows what happens to long ones.",
+    "The app here allows only 200 tokens per document, far less than the model could read, so that a short chat shows what happens to long ones.",
     "The last question checks what survived: the answer can only use what is still in the document."
   ],
   "variants": [
     {
       "key": "truncate",
       "change": "The app drops the oldest messages instead of summarising them",
-      "harness_overrides": {"context": {"kind": "truncate", "budget": 420}}
+      "harness_overrides": {"context": {"kind": "truncate", "budget": 200}}
     }
   ]
 }
