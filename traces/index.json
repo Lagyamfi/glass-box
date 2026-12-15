@@ -5,7 +5,7 @@
       "title": "Will it rain in Accra tomorrow?",
       "path": "accra-umbrella--rain-40.json",
       "fidelity": 1,
-      "model": "Qwen/Qwen3-4B",
+      "model": "ibm-granite/granite-4.0-1b",
       "variant": {
         "of": "accra-umbrella",
         "change": "The forecast says a 40% chance of rain instead of 5%",
@@ -18,7 +18,7 @@
       "title": "Will it rain in Accra tomorrow?",
       "path": "accra-umbrella--rain-90.json",
       "fidelity": 1,
-      "model": "Qwen/Qwen3-4B",
+      "model": "ibm-granite/granite-4.0-1b",
       "variant": {
         "of": "accra-umbrella",
         "change": "The forecast says a 90% chance of rain instead of 5%",
@@ -30,15 +30,9 @@
       "id": "accra-umbrella",
       "title": "Will it rain in Accra tomorrow?",
       "path": "accra-umbrella.json",
-      "fidelity": 2,
-      "model": "Qwen/Qwen3-4B",
-      "attachments": [
-        {
-          "kind": "internals",
-          "path": "accra-umbrella.internals.json",
-          "description": "Logit lens, attention and leave-one-out for this run"
-        }
-      ]
+      "fidelity": 1,
+      "model": "ibm-granite/granite-4.0-1b",
+      "attachments": []
     }
   ]
 }
