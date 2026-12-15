@@ -8,7 +8,8 @@
  *               {type: "result", id, result} | {type: "error", id?, message}
  */
 import * as ort from "onnxruntime-web/webgpu";
-import { AutoTokenizer, env } from "@huggingface/transformers";
+import * as Transformers from "@huggingface/transformers";
+import type { AutoTokenizer } from "@huggingface/transformers";
 import { toLiveResult, type GraphOutputs, type WebModelMeta } from "./format";
 
 type Tok = Awaited<ReturnType<typeof AutoTokenizer.from_pretrained>>;
@@ -37,18 +38,20 @@ async function fetchWithProgress(url: string, onBytes: (n: number) => void): Pro
   return out;
 }
 
-/** Tokenizer from the model folder: a Hugging Face repo URL, or any folder URL (e.g. served by the site itself). */
+/**
+ * Tokenizer from the model folder (a Hugging Face repo or any URL): fetch its two files and build the class the
+ * config names. Simpler and more predictable than transformers.js's path resolution inside a worker.
+ */
 async function loadTokenizer(root: string): Promise<Tok> {
-  const hub = root.match(/^https:\/\/huggingface\.co\/([^/]+\/[^/]+)\/resolve\/main$/);
-  if (hub) {
-    env.allowRemoteModels = true;
-    return AutoTokenizer.from_pretrained(hub[1]);
-  }
-  const at = root.lastIndexOf("/");
-  env.allowRemoteModels = false;
-  env.allowLocalModels = true;
-  env.localModelPath = new URL(root.slice(0, at + 1), self.location.href).href;
-  return AutoTokenizer.from_pretrained(root.slice(at + 1));
+  const [json, config] = await Promise.all(["tokenizer.json", "tokenizer_config.json"].map(async (f) => {
+    const r = await fetch(`${root}/${f}`);
+    if (!r.ok) throw new Error(`Could not download ${f} (${r.status})`);
+    return r.json();
+  }));
+  const classes = Transformers as unknown as Record<string, new (j: unknown, c: unknown) => Tok>;
+  const Cls = classes[config.tokenizer_class] ?? classes.PreTrainedTokenizer;
+  if (!Cls) throw new Error(`Unknown tokenizer class ${config.tokenizer_class}`);
+  return new Cls(json, config);
 }
 
 async function load(base: string) {

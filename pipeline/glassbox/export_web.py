@@ -68,15 +68,47 @@ def check_against_model(model, wrapper, tok, prompt: str) -> dict:
             "attention_shape": list(attn.shape)}
 
 
+def int8_embeddings(model, min_elements: int = 1_000_000) -> None:
+    """Replace Gather(W) on large float tables with per-row int8: Gather(Wq) -> Cast -> * Gather(scale)."""
+    import numpy as np
+    from onnx import helper, numpy_helper, TensorProto
+
+    inits = {t.name: t for t in model.graph.initializer}
+    new_nodes = []
+    for node in model.graph.node:
+        w = inits.get(node.input[0]) if node.op_type == "Gather" else None
+        if w is None or w.data_type != TensorProto.FLOAT or np.prod(w.dims) < min_elements:
+            new_nodes.append(node)
+            continue
+        arr = numpy_helper.to_array(w)
+        scale = np.maximum(np.abs(arr).max(axis=1, keepdims=True), 1e-8) / 127.0
+        q = np.clip(np.round(arr / scale), -127, 127).astype(np.int8)
+        base = w.name
+        model.graph.initializer.remove(w)
+        model.graph.initializer.extend([numpy_helper.from_array(q, base + "_int8"),
+                                        numpy_helper.from_array(scale.astype(np.float32), base + "_scale")])
+        ids, out = node.input[1], node.output[0]
+        new_nodes += [
+            helper.make_node("Gather", [base + "_int8", ids], [out + "_q"], axis=0, name=node.name + "_q"),
+            helper.make_node("Gather", [base + "_scale", ids], [out + "_s"], axis=0, name=node.name + "_s"),
+            helper.make_node("Cast", [out + "_q"], [out + "_f"], to=TensorProto.FLOAT, name=node.name + "_cast"),
+            helper.make_node("Mul", [out + "_f", out + "_s"], [out], name=node.name + "_mul"),
+        ]
+        print(f"int8 lookup table: {base} {list(w.dims)}", file=sys.stderr)
+    del model.graph.node[:]
+    model.graph.node.extend(new_nodes)
+
+
 def quantize(fp32: pathlib.Path) -> pathlib.Path:
     """4-bit weights for every MatMul (block size 32), written next to the fp32 graph as one data file."""
     import onnx
     from onnxruntime.quantization.matmul_nbits_quantizer import MatMulNBitsQuantizer
 
-    # Gather too: the vocabulary table (100k x 2048) would otherwise stay at 32 bits (~820 MB).
-    q = MatMulNBitsQuantizer(onnx.load(str(fp32)), block_size=32, is_symmetric=True,
-                             op_types_to_quantize=("MatMul", "Gather"), quant_axes=(("MatMul", 0), ("Gather", 1)))
+    q = MatMulNBitsQuantizer(onnx.load(str(fp32)), block_size=32, is_symmetric=True, op_types_to_quantize=("MatMul",))
     q.process()
+    # The vocabulary table (100k x 2048) would stay at 32 bits (~820 MB). The 4-bit lookup op
+    # (GatherBlockQuantized) is missing from the browser's WASM runtime, so use 8 bits with standard ops.
+    int8_embeddings(q.model.model)
     out = fp32.with_name("glassbox_q4.onnx")
     q.model.save_model_to_file(str(out), use_external_data_format=True)
     print(f"quantised to 4 bits: {out}", file=sys.stderr)
