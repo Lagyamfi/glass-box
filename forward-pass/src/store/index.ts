@@ -49,7 +49,19 @@ export const tokenIds = writable<number[]>(ex0?.tokenIds);
 
 export const modelMetaMap: Record<string, ModelMetaData> = {
 	// Glass Box: the forward pass runs Granite 4.0 1B (grouped-query attention: 16 query heads share 4 key/value heads)
-	'granite-4.0-1b': { layer_num: 40, attention_head_num: 16, dimension: 2048, mlp_dimension: 4096, vocab_size: 100352 },
+	// Glass Box: sizes and constants from glassbox-forward-pass.json (pipeline/glassbox/export_te.py)
+	'granite-4.0-1b': {
+		layer_num: 40,
+		attention_head_num: 16,
+		kv_head_num: 4,
+		dimension: 2048,
+		mlp_dimension: 4096,
+		vocab_size: 100352,
+		embedding_multiplier: 12,
+		residual_multiplier: 0.22,
+		attention_scaling: 1 / 128,
+		logits_scaling: 8
+	},
 	gpt2: { layer_num: 12, attention_head_num: 12, dimension: 768, chunkTotal: 63 },
 	'gpt2-medium': { layer_num: 24, attention_head_num: 16, dimension: 1024 },
 	'gpt2-large': { layer_num: 36, attention_head_num: 20, dimension: 1280 }

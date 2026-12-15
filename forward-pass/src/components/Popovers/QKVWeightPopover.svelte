@@ -53,8 +53,13 @@
 		return d3.interpolate(theme.colors['gray'][100], theme.colors['gray'][400])(d);
 	};
 
-	const qkvColorScale = (d, i) => {
-		let color = i < visibleDimension ? 'blue' : i < visibleDimension * 2 ? 'red' : 'green';
+	// Glass Box: column shares follow the real Q, K, V widths (grouped-query attention makes K and V narrower)
+	$: qCols = Math.round(
+		visibleDimension * 3 * ($modelMeta.dimension / (qkvWidth || $modelMeta.dimension * 3))
+	);
+	$: kCols = Math.round((visibleDimension * 3 - qCols) / 2);
+	$: qkvColorScale = (d, i) => {
+		let color = i < qCols ? 'blue' : i < qCols + kCols ? 'red' : 'green';
 		return d3.interpolate(theme.colors[color][100], theme.colors[color][400])(d);
 	};
 
@@ -306,6 +311,10 @@
 	// return `(${highlightRow},${highlightCol})`;
 	// return `(i,j)`;
 	// };
+	// Glass Box: Q has one slice per head, K and V one per key/value head (grouped-query attention)
+	$: qkvWidth =
+		$modelMeta.dimension +
+		2 * ($modelMeta.dimension / $modelMeta.attention_head_num) * ($modelMeta.kv_head_num ?? $modelMeta.attention_head_num);
 </script>
 
 <WeightPopoverCard id="qkv" title={'Query Key Value'} bind:isAnimationActive {timeline}>
@@ -357,10 +366,10 @@
 				/>
 			</div>
 
-			<div class="size">({$modelMeta.dimension}, {$modelMeta.dimension * 3})</div>
+			<div class="size">({$modelMeta.dimension}, {qkvWidth})</div>
 		</div>
-		<div class="operator"><div class="symbol plus">+</div></div>
-		<div class="matrix flex flex-col items-center">
+		<div class="operator gb-no-bias" style="display:none"><div class="symbol plus">+</div></div>
+		<div style="display:none" class="gb-no-bias matrix flex flex-col items-center">
 			<div class="title flex items-center gap-1">
 				Q·K·V Bias<HelpPopover id="qkv-bias" 
 					>{`Offsets added after transformation. \nParameters that learned in training, fixed in prediction.`}</HelpPopover
@@ -404,7 +413,7 @@
 					{highlightRow}
 				/>
 			</div>
-			<div class="size">({tokenLen}, {$modelMeta.dimension * 3})</div>
+			<div class="size">({tokenLen}, {qkvWidth})</div>
 		</div>
 	</div>
 	<div class="formula">
@@ -417,14 +426,14 @@
 				/>
 			</span>
 			<span class="part2">
-				<Katex displayMode math={`+ Bias_1 = QKV_{1,1}`} />
+				<Katex displayMode math={`= QKV_{1,1}`} />
 			</span>
 		</div>
 		<div class="total">
 			<Katex
 				displayMode
 				math={`
-	\\sum_{d=1}^{${$modelMeta.dimension}} Embedding_{id} \\cdot Weights_{dj} + Bias_j = QKV_{ij} 
+	\\sum_{d=1}^{${$modelMeta.dimension}} Embedding_{id} \\cdot Weights_{dj} = QKV_{ij} 
 	`}
 			/>
 		</div>

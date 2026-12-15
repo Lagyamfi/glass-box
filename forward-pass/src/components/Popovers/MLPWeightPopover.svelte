@@ -310,7 +310,7 @@
 	};
 </script>
 
-<WeightPopoverCard id="mlp-up" title={'MLP Expansion'} bind:isAnimationActive {timeline}>
+<WeightPopoverCard id="mlp-up" title={'MLP Expansion (gate and up)'} bind:isAnimationActive {timeline}>
 	<div class="mlp-weight-popover weight-popover-content flex items-center justify-start">
 		<div class="matrix flex flex-col items-center">
 			<div class="tokens" style={`gap:${tokenGap}px`}>
@@ -358,10 +358,10 @@
 				/>
 			</div>
 
-			<div class="size">({$modelMeta.dimension}, {$modelMeta.mlp_dimension ?? $modelMeta.dimension * 4})</div>
+			<div class="size">({$modelMeta.dimension}, 2 × {$modelMeta.mlp_dimension ?? $modelMeta.dimension * 4})</div>
 		</div>
-		<div class="operator"><div class="symbol plus">+</div></div>
-		<div class="matrix flex flex-col items-center">
+		<div class="operator gb-no-bias" style="display:none"><div class="symbol plus">+</div></div>
+		<div style="display:none" class="gb-no-bias matrix flex flex-col items-center">
 			<div class="title flex items-center gap-1">
 				Expansion Bias <HelpPopover id="mlp-bias" 
 					>{`Offsets added after expansion. \nParameters that learned in training, fixed in prediction.`}</HelpPopover
@@ -392,7 +392,7 @@
 			</div>
 		</div> -->
 		<div class="matrix flex flex-col items-center">
-			<div class="title">Expanded <br />Embeddings</div>
+			<div class="title">gate and up</div>
 			<div class="flex">
 				<Matrix
 					className="mlp-out"
@@ -408,7 +408,7 @@
 					{highlightRow}
 				/>
 			</div>
-			<div class="size">({tokenLen}, {$modelMeta.mlp_dimension ?? $modelMeta.dimension * 4})</div>
+			<div class="size">({tokenLen}, 2 × {$modelMeta.mlp_dimension ?? $modelMeta.dimension * 4})</div>
 		</div>
 	</div>
 	<div class="formula">
@@ -421,14 +421,14 @@
 				/>
 			</span>
 			<span class="part2">
-				<Katex displayMode math={`+ Bias_1 = Expanded{1,1}`} />
+				<Katex displayMode math={`= Expanded{1,1}`} />
 			</span>
 		</div>
 		<div class="total">
 			<Katex
 				displayMode
 				math={`
-	\\sum_{d=1}^{${$modelMeta.dimension}} Emb_{id} \\cdot Weights_{dj} + Bias_j = Expanded{ij} 
+	\\sum_{d=1}^{${$modelMeta.dimension}} Emb_{id} \\cdot Weights_{dj} = Expanded{ij} 
 	`}
 			/>
 		</div>

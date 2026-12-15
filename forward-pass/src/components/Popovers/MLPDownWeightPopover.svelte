@@ -315,7 +315,7 @@
 		</div>
 		<div class="matrix flex flex-col items-center">
 			<div class="title flex items-center gap-1">
-				Expanded Embeddings <HelpPopover id="mlp-down-emgeddings" 
+				SiLU(gate) × up <HelpPopover id="mlp-down-emgeddings" 
 					>{`Expanded latent vectors through MLP expansion layer.`}</HelpPopover
 				>
 			</div>
@@ -359,8 +359,8 @@
 
 			<div class="size">({$modelMeta.mlp_dimension ?? $modelMeta.dimension * 4}, {$modelMeta.dimension})</div>
 		</div>
-		<div class="operator"><div class="symbol plus px-3">+</div></div>
-		<div class="matrix flex flex-col items-center">
+		<div class="operator gb-no-bias" style="display:none"><div class="symbol plus px-3">+</div></div>
+		<div style="display:none" class="gb-no-bias matrix flex flex-col items-center">
 			<div class="title flex items-center gap-1">
 				Compression Bias <HelpPopover id="mlp-down-bias" 
 					>{`Offsets added after compression. \nParameters that learned in training, fixed in prediction.`}</HelpPopover
@@ -412,14 +412,14 @@
 				/>
 			</span>
 			<span class="part2">
-				<Katex displayMode math={`+ Bias_1 = Compressed_Emb{1,1}`} />
+				<Katex displayMode math={`= Compressed_Emb{1,1}`} />
 			</span>
 		</div>
 		<div class="total">
 			<Katex
 				displayMode
 				math={`
-	\\sum_{d=1}^{${$modelMeta.mlp_dimension ?? $modelMeta.dimension * 4}} Emb_{id} \\cdot Weights_{dj} + Bias_j = Compressed_Emb{ij} 
+	\\sum_{d=1}^{${$modelMeta.mlp_dimension ?? $modelMeta.dimension * 4}} Emb_{id} \\cdot Weights_{dj} = Compressed_Emb{ij} 
 	`}
 			/>
 		</div>

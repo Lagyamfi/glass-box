@@ -10,6 +10,8 @@
 	export let head: boolean = false;
 	export let tail: boolean = false;
 	export let active: boolean = false;
+	/** Glass Box: text of a 'scale' operation, e.g. '× 0.22'. */
+	export let label: string = '';
 
 	let width = 50;
 	let textElement: SVGTextElement;
@@ -36,7 +38,7 @@
 				<!-- <svg>
 					<path d="M0,0 Q0,-16 30,-16"></path>
 				</svg> -->
-				<div class="guide-text gelu-text">GeLU</div>
+				<div class="guide-text gelu-text">SiLU(gate) × up</div>
 			</div>
 		{/if}
 	</div>
@@ -56,6 +58,23 @@
 					<path d="M0,50 Q0,0 24,0"></path>
 				</svg>
 				<div class="guide-text dropout-text">Dropout</div>
+			</div>
+		{/if}
+	</div>
+{:else if type === 'scale'}
+	<!-- Glass Box: multiplication by a fixed constant (Granite's residual and embedding multipliers) -->
+	<div class={classNames(`cell scale`, className)} class:active>
+		<div class="cursor"></div>
+		<svg class="main">
+			<path class="line" d={`M0,0 L0,${$vectorHeight}`}></path>
+			<text class="icon times" x="50%" y="50%" text-anchor="middle" dominant-baseline="central">×</text>
+		</svg>
+		{#if tail}
+			<div class="guide">
+				<svg width="20px">
+					<path d="M0,50 Q0,0 24,0"></path>
+				</svg>
+				<div class="guide-text scale-text">{label}</div>
 			</div>
 		{/if}
 	</div>
@@ -81,7 +100,7 @@
 					/> -->
 					<path d="M0,50 Q0,0 24,0"></path>
 				</svg>
-				<div class="guide-text ln-text">Layer Normalization</div>
+				<div class="guide-text ln-text">RMSNorm</div>
 			</div>
 		{/if}
 	</div>
@@ -112,6 +131,7 @@
 	.activation,
 	.residual,
 	.dropout,
+	.scale,
 	.ln {
 		position: relative;
 		width: 1.2rem;
@@ -164,6 +184,17 @@
 			stroke-dasharray: 2, 2;
 			fill: none;
 			stroke-width: 2;
+		}
+	}
+	.scale {
+		path {
+			stroke: theme('colors.gray.400');
+			fill: none;
+			stroke-width: 1;
+		}
+		svg text.times {
+			fill: theme('colors.gray.400');
+			font-size: 11px;
 		}
 	}
 	.residual {

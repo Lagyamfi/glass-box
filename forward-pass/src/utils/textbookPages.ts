@@ -150,16 +150,16 @@ export const textPages: TextbookPage[] = [
 				'.token-column .column.token-embedding'
 			];
 			removeHighlightFromElements(selectors);
-			if (get(textbookCurrentPageId) !== 'positional-encoding') expandedBlock.set({ id: null });
+			if (get(textbookCurrentPageId) !== 'embedding-scale') expandedBlock.set({ id: null });
 		}
 	},
 	{
-		id: 'positional-encoding',
-		title: 'Positional Encoding',
-		content: `<p>Word order matters in language. <strong>Positional encoding</strong> gives each token information about its place in the sequence.</p><p>Older models such as GPT-2 add a learned position vector to each token's embedding. Granite, like most modern models, adds nothing here: it uses <strong>RoPE</strong>, which rotates each head's queries and keys by an angle that depends on the position, just before they are compared. The diagram keeps this box from the classic layout; for Granite it changes nothing.</p>`,
+		id: 'embedding-scale',
+		title: 'Scale, and where position went',
+		content: `<p>Granite multiplies every token embedding by <strong>12</strong>, a constant fixed before training that keeps the numbers at a comfortable size for the blocks that follow.</p><p>Word order matters in language, but nothing about position is added here. Older models such as GPT-2 add a learned <strong>positional encoding</strong> at this step. Granite uses <strong>RoPE</strong> instead: inside every attention head, each query and key is rotated by an angle that depends on its position, just before they are compared (look for ↻ in the attention step).</p>`,
 		on: function () {
 			const selectors = [
-				'.token-column .column.position-embedding',
+				'.token-column .column.embedding-scale',
 				'.token-column .column.symbol'
 			];
 			if (get(expandedBlock).id !== 'embedding') {
@@ -177,7 +177,7 @@ export const textPages: TextbookPage[] = [
 				this.timeoutId = undefined;
 			}
 			const selectors = [
-				'.token-column .column.position-embedding',
+				'.token-column .column.embedding-scale',
 				'.token-column .column.symbol'
 			];
 			removeHighlightFromElements(selectors);
@@ -303,6 +303,20 @@ export const textPages: TextbookPage[] = [
 					page_id: 'multi-head'
 				});
 			}
+		}
+	},
+	{
+		id: 'rope',
+		title: 'Rotary Position (RoPE)',
+		content:
+			'<p>Attention by itself does not know which token came first. Granite marks position with <strong>RoPE</strong>: before a <span class="blue">Query</span> and a <span class="red">Key</span> are compared, each is split into pairs of numbers and every pair is rotated by an angle proportional to the token’s position (↻).</p><p>The dot product of two rotated vectors then depends on how far apart the tokens are, not on where they sit in the prompt. <span class="green">Values</span> are not rotated.</p>',
+		on: () => {
+			highlightAttentionPath();
+			highlightElements(['.head-block .rope-mark']);
+		},
+		out: () => {
+			removeAttentionPathHighlight();
+			removeHighlightFromElements(['.head-block .rope-mark']);
 		}
 	},
 	{
@@ -542,7 +556,7 @@ export const textPages: TextbookPage[] = [
 	},
 	{
 		id: 'layer-normalization',
-		title: 'Layer Normalization',
+		title: 'RMSNorm',
 		content: `<p><strong>Normalization</strong> helps stabilize both training and inference by keeping the size of the numbers consistent. This makes the model less sensitive to its starting weights and helps it learn more effectively. Granite uses <strong>RMSNorm</strong>, a simpler version that rescales without subtracting the mean, applied before self-attention, before the MLP, and once more before the final output.</p>`,
 		on: () => {
 			highlightElements(['.operation-col.ln']);
@@ -552,14 +566,14 @@ export const textPages: TextbookPage[] = [
 		}
 	},
 	{
-		id: 'dropout',
-		title: 'Dropout',
-		content: `<p>During training, <strong>dropout</strong> randomly turns off some connections between numbers so the model doesn't overfit to specific patterns. This helps it learn features that generalize better. Older models such as GPT-2 use it; Granite, like many newer LLMs, does not, because training on huge datasets makes overfitting less of a problem. In inference, dropout is always off, so this step changes nothing here.</p>`,
+		id: 'scaling',
+		title: 'Scaling',
+		content: `<p>Granite multiplies by fixed constants that keep 40 blocks stable. Each attention and MLP output is scaled by <strong>0.22</strong> before it joins the residual stream (the ×0.22 marks). Embeddings are ×12, attention scores ×1/128, final logits ÷8.</p><p>GPT-2 has <strong>dropout</strong> here instead; Granite was trained without it.</p>`,
 		on: () => {
-			highlightElements(['.operation-col.dropout']);
+			highlightElements(['.operation-col.scale']);
 		},
 		out: () => {
-			removeHighlightFromElements(['.operation-col.dropout']);
+			removeHighlightFromElements(['.operation-col.scale']);
 		}
 	}
 	// {

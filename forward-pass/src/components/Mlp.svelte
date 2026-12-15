@@ -29,20 +29,11 @@
 
 	let vectorHoverIdx: number | null = null;
 
-	// attentionHeadIdx subscribe
-	const headCursors = {};
-
-	onMount(() => {
-		const unsubscribe = attentionHeadIdx.subscribe(async (newIdx) => {
-			Object.values(headCursors).forEach((el) => {
-				el.style.top = `${($vectorHeight / $modelMeta.attention_head_num) * newIdx}px`;
-			});
-		});
-
-		return () => {
-			unsubscribe();
-		};
-	});
+	// the selected head's slice of the attention output
+	$: headCursor = `height:${100 / $modelMeta.attention_head_num}%;top:${(100 / $modelMeta.attention_head_num) * $attentionHeadIdx}%`;
+	// Glass Box: Granite scales each block's attention and MLP output before adding it to the residual stream
+	$: residualScale = $modelMeta.residual_multiplier ? `× ${$modelMeta.residual_multiplier}` : '';
+	$: mlpWidth = $modelMeta.mlp_dimension ?? $modelMeta.dimension * 4;
 	$: isLastBlock = $blockIdx === $modelMeta?.layer_num - 1;
 </script>
 
@@ -78,10 +69,7 @@
 						<span class="label float">{token}</span>
 						<div class={`vector flex flex-col  ${firstLayerlColor}`}>
 							<VectorCanvas colorScale="purple" active={vectorHoverIdx === index} />
-							<div
-								class={`sub-vector x1-12 head1 ${queryHeadVectorColor} absolute`}
-								bind:this={headCursors[`token${index}_out`]}
-							></div>
+							<div class={`sub-vector head-slice head1 ${queryHeadVectorColor} absolute`} style={headCursor}></div>
 							<div class="sub-vector head-rest grow"></div>
 						</div>
 					</div>
@@ -90,7 +78,9 @@
 			<Tooltip triggeredBy={'.step.mlp .initial .cell'} class="popover" placement="right">
 				vector({$modelMeta.dimension})</Tooltip
 			>
-			<OperationGroup type="dropout" id={'mlp-first-dropout'} />
+			{#if residualScale}
+				<OperationGroup type="scale" id={'attention-residual-scale'} label={residualScale} />
+			{/if}
 			<OperationGroup type="residual-end" id={'embedding-residual'} />
 			<OperationGroup type="residual-start" id={'mlp-residual'} />
 			<OperationGroup type="ln" id={'mlp-first-ln'} />
@@ -102,15 +92,18 @@
 						class={classNames('cell x4', { small: index !== 0 && index !== $tokens.length - 1 })}
 						class:last={index === $tokens.length - 1}
 					>
-						<div class={classNames(`vector x4 ${secondLayerColor} opacity-80`)}>
-							<VectorCanvas colorScale="indigo" />
+						<!-- Glass Box: Granite's gated MLP makes two vectors of this width, gate and up -->
+						<div class={classNames(`vector x4 gated ${secondLayerColor} opacity-80`)}>
+							<div class="gate-half"><VectorCanvas colorScale="indigo" /></div>
+							<div class="up-half"><VectorCanvas colorScale="indigo" /></div>
+							{#if index === 0}<span class="half-label gate">gate</span><span class="half-label up">up</span>{/if}
 						</div>
 					</div>
 				{/each}
 			</div>
 		</div>
 		<Tooltip triggeredBy={'.step.mlp .mlp-mid-column .cell'} class="popover" placement="right">
-			vector({$modelMeta.dimension * 4})</Tooltip
+			gate and up, vector({mlpWidth}) each</Tooltip
 		>
 		<div class="layer mlpDown out-layer relative flex justify-between">
 			<div class="activation">
@@ -124,6 +117,9 @@
 						</div>
 					{/each}
 				</div>
+				{#if residualScale}
+					<OperationGroup type="scale" id={'mlp-residual-scale'} label={residualScale} />
+				{/if}
 				<OperationGroup type="residual-end" id={'mlp-residual'} />
 				{#if isLastBlock}
 					<OperationGroup type="ln" id={'mlp-second-ln'} />
@@ -181,6 +177,31 @@
 			}
 			.last .label {
 				opacity: 1;
+			}
+		}
+		.vector.gated {
+			display: flex;
+			flex-direction: column;
+			gap: 2px;
+			background: none;
+			position: relative;
+			.gate-half,
+			.up-half {
+				flex: 1 0 0;
+				position: relative;
+				background-color: theme('colors.indigo.200');
+			}
+			.half-label {
+				position: absolute;
+				left: calc(100% + 0.3rem);
+				font-size: 0.65rem;
+				color: theme('colors.indigo.400');
+				&.gate {
+					top: 15%;
+				}
+				&.up {
+					top: 65%;
+				}
 			}
 		}
 		.last-block {
