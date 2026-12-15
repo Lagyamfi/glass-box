@@ -1,7 +1,7 @@
 /* "Your turn": run a small model in the visitor's browser and show its internals live. */
 import { useEffect, useRef, useState } from "react";
 import { Panel, ProbBars } from "../components";
-import { LayerTower } from "../inside";
+import { ForwardPassLink, LayerTower } from "../inside";
 import { fmt, pct, prob, showToken } from "../trace/derive";
 import type { LiveResult, WebModelMeta } from "./format";
 
@@ -104,6 +104,7 @@ export function LiveScene() {
               ))}
             </div>
             <p className="note">The first token is skipped: models park spare attention there.</p>
+            <ForwardPassLink text={text} from="your-turn" />
           </Panel>
         </>
       )}

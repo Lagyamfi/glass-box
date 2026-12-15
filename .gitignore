@@ -6,3 +6,6 @@ __pycache__/
 node_modules/
 docs/research/screens/
 traces/*.partial
+forward-pass/node_modules/
+forward-pass/build/
+forward-pass/.svelte-kit/

@@ -103,3 +103,15 @@ test("your turn asks before downloading the model", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Load the model" })).toBeVisible();
   await expect(page.locator(".vis")).toContainText("Nothing you type leaves your browser");
 });
+
+test("layer by layer links to the forward pass with the answer so far", async ({ page }) => {
+  await page.goto("/#layer-by-layer");
+  await page.locator(".chips.pick .chip").nth(2).click();
+  const href = await page.getByRole("link", { name: /forward pass/ }).getAttribute("href");
+  const url = new URL(href!, "http://x/");
+  expect(url.pathname).toMatch(/forward-pass\/$/);
+  expect(url.searchParams.get("from")).toBe("layer-by-layer");
+  const answer = calls.find((c: any) => c.turn === 1 && c.output.stop_reason !== "tool_use");
+  const prefix = answer.output.steps.slice(0, 2).map((s: any) => s.token.text).join("").trim().split(/\s+/).slice(-12).join(" ");
+  expect(url.searchParams.get("text")).toBe(prefix);
+});

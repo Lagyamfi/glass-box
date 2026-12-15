@@ -77,6 +77,20 @@ function initialPick(trace: Trace, ins: Internals, preferTested: boolean): Pick 
   return { call: first.call, ci, step: preferTested && tested.length ? tested[tested.length - 1] : 0 };
 }
 
+/** Opens the Transformer Explainer fork with this text, to see one full pass through a (smaller) model. */
+export function ForwardPassLink({ text, from }: { text: string; from: string }) {
+  // Transformer Explainer's diagram is designed for up to 12 words; send the last 12.
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return null;
+  const href = `${import.meta.env.BASE_URL}forward-pass/?text=${encodeURIComponent(words.slice(-12).join(" "))}&from=${from}`;
+  return (
+    <p className="note" style={{ marginTop: 12 }}>
+      <a className="btn" href={href}>See every step of the forward pass →</a>{" "}
+      Opens Transformer Explainer with this text, running GPT-2 (a small 2019 model) in your browser.
+    </p>
+  );
+}
+
 /* ---- layer by layer --------------------------------------------------------------------------- */
 
 /** Layer from which the top guess stays equal to the final answer. */
@@ -141,6 +155,7 @@ export function LayerScene({ trace }: { trace: Trace }) {
       <Panel title={`“${showToken(chosen)}”: settles at layer ${settle} of ${L}`} note={path.length > 1 ? `its guess moved: ${path.map((x) => showToken(x)).join(" → ")}` : "one guess all the way up"}>
         <LayerTower lens={st.lens} settle={settle} key={`${p.call.id}-${p.step}`} />
         <p className="note">Read from the bottom up. Each layer refines a running guess; faded rows are layers where the guess is still noise.</p>
+        <ForwardPassLink text={(p.call.output.steps ?? []).slice(0, p.step).map((s) => s.token.text).join("")} from="layer-by-layer" />
       </Panel>
     </>
   );

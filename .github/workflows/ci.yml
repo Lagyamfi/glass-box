@@ -36,10 +36,24 @@ jobs:
       - name: End-to-end smoke tests
         run: npx playwright test --trace off
 
+  forward-pass:
+    # The Transformer Explainer fork (see forward-pass/UPSTREAM.md): it must keep building.
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: forward-pass } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: forward-pass/package-lock.json }
+      - run: npm ci --legacy-peer-deps
+      - run: npm run build
+        env: { BASE_PATH: /glass-box/forward-pass }
+      - uses: actions/upload-artifact@v4
+        with: { name: forward-pass, path: forward-pass/build }
+
   deploy:
     # Publishes the site to GitHub Pages after both test jobs pass on main.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [pipeline, web]
+    needs: [pipeline, web, forward-pass]
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -55,6 +69,8 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
       - run: npm ci
       - run: npm run build
+      - uses: actions/download-artifact@v4
+        with: { name: forward-pass, path: web/dist/forward-pass }
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: web/dist }
