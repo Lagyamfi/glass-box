@@ -30,9 +30,15 @@
       "id": "accra-umbrella",
       "title": "Will it rain in Accra tomorrow?",
       "path": "accra-umbrella.json",
-      "fidelity": 1,
+      "fidelity": 2,
       "model": "ibm-granite/granite-4.0-1b",
-      "attachments": []
+      "attachments": [
+        {
+          "kind": "internals",
+          "path": "accra-umbrella.internals.json",
+          "description": "Logit lens, attention and leave-one-out for this run"
+        }
+      ]
     },
     {
       "id": "mcp-weather",
