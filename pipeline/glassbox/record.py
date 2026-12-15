@@ -129,6 +129,8 @@ def apply_variant(scenario: dict, key: str) -> dict:
     for tool, results in v.get("mock_overrides", {}).items():
         out["mock_tools"][tool]["results"].update(results)
     out["harness"].update(v.get("harness_overrides", {}))
+    if v.get("sessions"):
+        out["sessions"] = v["sessions"]
     if v.get("turns"):
         out["turns"] = out["turns"][: v["turns"]]
     out.pop("samples", None)
