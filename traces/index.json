@@ -43,6 +43,27 @@
       "attachments": []
     },
     {
+      "id": "memory-kumasi--not-asked",
+      "title": "Remembering where you live",
+      "path": "memory-kumasi--not-asked.json",
+      "fidelity": 1,
+      "model": "ibm-granite/granite-4.0-1b",
+      "variant": {
+        "of": "memory-kumasi",
+        "change": "The user mentions where they live but does not ask the app to remember it",
+        "key": "not-asked"
+      },
+      "attachments": []
+    },
+    {
+      "id": "memory-kumasi",
+      "title": "Remembering where you live",
+      "path": "memory-kumasi.json",
+      "fidelity": 1,
+      "model": "ibm-granite/granite-4.0-1b",
+      "attachments": []
+    },
+    {
       "id": "trip-compaction--truncate",
       "title": "A long chat that outgrows its budget",
       "path": "trip-compaction--truncate.json",
