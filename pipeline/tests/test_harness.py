@@ -4,7 +4,6 @@ Covers the tool loop, tool sources (Python, mock, MCP), context truncation and c
 across sessions, and checks that what the harness records is a valid trace.
 """
 import json
-import os
 import sys
 
 import pytest

@@ -118,10 +118,10 @@ class McpTools(ToolSource):
         return asyncio.run_coroutine_threadsafe(asyncio.wait_for(asyncio.shield(fut), self.timeout), self._loop).result()
 
     def discover(self) -> Discovery:
-        start = 0  # the initialize handshake belongs to discovery too
         listed = self._run(lambda s: s.list_tools())
         tools = [ToolDef(name=t.name, description=t.description or "", parameters=_schema(t)) for t in listed.tools]
-        return Discovery(tools, self.source, self.name, list(self.log[start:]))
+        # Everything so far: the initialize handshake and tools/list both belong to discovery.
+        return Discovery(tools, self.source, self.name, list(self.log))
 
     def call(self, name, arguments):
         start = len(self.log)

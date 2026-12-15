@@ -15,7 +15,9 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -e ".[dev]"
-      - name: Tests (adapters, trace format, checked-in traces)
+      - name: Lint (unused names, undefined names)
+        run: python -m pyflakes glassbox tests
+      - name: Tests (adapters, harness, MCP, trace format, checked-in traces)
         run: pytest -q
       - name: Schema is up to date
         run: python -m glassbox.schema | diff - ../schema/trace.schema.json
