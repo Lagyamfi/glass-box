@@ -1,6 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
 
-const SCENES = ["the-chat", "whats-sent", "tokens", "the-guess", "word-by-word", "tool-call", "the-answer", "layer-by-layer", "where-it-looked", "what-if", "no-memory", "context-window", "recap"];
+// Expected values come from the recorded trace, so re-recording never breaks these tests.
+const trace = JSON.parse(readFileSync(new URL("../../traces/accra-umbrella.json", import.meta.url), "utf8"));
+const calls = trace.events.filter((e: any) => e.type === "model_call");
+const first = calls[0];
+const count = (seg: string) => first.input.tokens.filter((t: any) => t.segment === seg).length;
+const toolReq = calls.find((c: any) => c.output.stop_reason === "tool_use");
+const pctOf = (lp: number) => { const p = Math.exp(lp); return p >= 0.995 ? "99%+" : p < 0.1 ? `${(p * 100).toFixed(1)}%` : `${Math.round(p * 100)}%`; };
+
+const SCENES = ["the-chat", "whats-sent", "tokens", "the-guess", "word-by-word", "tool-call", "the-answer", "layer-by-layer", "where-it-looked", "what-if", "your-turn", "no-memory", "context-window", "recap"];
 
 function watchErrors(page: Page) {
   const errors: string[] = [];
@@ -24,9 +33,9 @@ test("every scene renders without errors or sideways scrolling", async ({ page }
 
 test("numbers come from the trace", async ({ page }) => {
   await page.goto("/#whats-sent");
-  await expect(page.locator(".stat b").nth(0)).toHaveText("14");
-  await expect(page.locator(".stat b").nth(1)).toHaveText("257");
-  await expect(page.locator(".stat b").nth(2)).toHaveText("177");
+  await expect(page.locator(".stat b").nth(0)).toHaveText(String(count("user")));
+  await expect(page.locator(".stat b").nth(1)).toHaveText(String(first.input.token_count));
+  await expect(page.locator(".stat b").nth(2)).toHaveText(String(count("tools")));
 });
 
 test("keyboard and buttons move between scenes", async ({ page }) => {
@@ -50,15 +59,15 @@ test("under the hood shows the raw document and API request", async ({ page }) =
 test("the generator writes the tool call token by token", async ({ page }) => {
   await page.goto("/#word-by-word");
   for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "One token" }).click();
-  await expect(page.getByText("3 of 38 tokens written")).toBeVisible();
+  await expect(page.getByText(`3 of ${toolReq.output.steps.length} tokens written`)).toBeVisible();
   await page.locator(".chip.sel, .chip[style*='pointer']").first().click();
   await expect(page.locator(".bars .win .tk")).toHaveText("<tool_call>");
-  await expect(page.locator(".bars .win .pv")).toHaveText("67%");
+  await expect(page.locator(".bars .win .pv")).toHaveText(pctOf(toolReq.output.steps[0].logprob));
 });
 
 test("the guess responds to temperature and dice", async ({ page }) => {
   await page.goto("/#the-guess");
-  await expect(page.locator(".bars .pv").first()).toHaveText("67%");
+  await expect(page.locator(".bars .pv").first()).toHaveText(pctOf(toolReq.output.steps[0].top[0].logprob));
   await page.locator("#q-t").fill("0.1");
   await expect(page.locator(".bars .pv").first()).toHaveText("99%+");
   await page.getByRole("button", { name: "Roll the dice" }).click();
@@ -67,10 +76,11 @@ test("the guess responds to temperature and dice", async ({ page }) => {
 
 test("layer by layer shows a tower that settles on the chosen token", async ({ page }) => {
   await page.goto("/#layer-by-layer");
-  await expect(page.locator(".tower .floor")).toHaveCount(29);
+  await expect(page.locator(".tower .floor")).toHaveCount(trace.model.layers + 1);
   await expect(page.locator(".vis h3").nth(1)).toContainText("settles at layer");
-  await page.locator(".chips.pick .chip").nth(3).click();
-  await expect(page.locator(".vis h3").nth(1)).toContainText("“ weather”");
+  const answer = calls.find((c: any) => c.turn === 1 && c.output.stop_reason !== "tool_use");
+  await page.locator(".chips.pick .chip").nth(1).click();
+  await expect(page.locator(".vis h3").nth(1)).toContainText(`“${answer.output.steps[1].token.text}”`);
 });
 
 test("where it looked shows leave-one-out results for the umbrella decision", async ({ page }) => {
@@ -78,7 +88,7 @@ test("where it looked shows leave-one-out results for the umbrella decision", as
   await expect(page.locator(".vis h3").nth(1)).toContainText("Writing");
   await expect(page.locator(".bars.loo > div").first()).toBeVisible();
   await expect(page.locator(".heatdoc .hot").first()).toBeVisible();
-  await page.getByRole("button", { name: "Where it looked" }).click();
+  await page.locator(".vis").getByRole("button", { name: "Where it looked" }).click();
   await expect(page.locator(".heatdoc .hot").first()).toBeVisible();
 });
 
@@ -86,4 +96,10 @@ test("what if compares the original with the variants", async ({ page }) => {
   await page.goto("/#what-if");
   await expect(page.locator(".whatif .panel")).toHaveCount(3);
   await expect(page.locator(".whatif .panel.orig h3")).toHaveText("5% chance of rain");
+});
+
+test("your turn asks before downloading the model", async ({ page }) => {
+  await page.goto("/#your-turn");
+  await expect(page.getByRole("button", { name: "Load the model" })).toBeVisible();
+  await expect(page.locator(".vis")).toContainText("Nothing you type leaves your browser");
 });

@@ -212,12 +212,12 @@ function AnswerScene({ trace }: SceneProps) {
       <Generator call={ans} contextFrom={Math.max(0, toks.length - 30)} />
       {byTemp.size > 0 && (
         <Panel title="Same document, different dice rolls" note="real samples, cut short">
-          <p style={{ margin: "0 0 10px" }}>Switch randomness on and the same model, given the same forecast, sometimes starts with “Yes” and then talks itself into rain. Turn it up too far and it falls apart.</p>
+          <p style={{ margin: "0 0 10px" }}>Switch randomness on and the same model, given the same forecast, writes a slightly different answer each time; turn it up and it takes bigger detours. Nothing checks any of these against the forecast. A pink edge marks an answer that contradicts it.</p>
           <div className="samples">
             {[...byTemp.entries()].map(([t, arr]) => (
               <div key={t} className="samples">
                 <b style={{ marginTop: 6 }}>Temperature {t}</b>
-                {arr.map((s, i) => <div key={i} className={`sample ${t > 1.5 ? "junk" : bad(s) ? "bad" : ""}`}>{s}…</div>)}
+                {arr.map((s, i) => <div key={i} className={`sample ${bad(s) ? "bad" : ""}`}>{s}…</div>)}
               </div>
             ))}
           </div>
@@ -386,10 +386,10 @@ export function scenes(trace: Trace): Scene[] {
     { id: "layer-by-layer", nav: "Layer by layer", title: "Inside the model, the answer forms layer by layer",
       simple: `The model is a stack of ${layers} layers. Each one refines a running guess about the next token. Pick a word from Ama’s answer and read its tower from the bottom up: the early layers are noise, then a guess appears, sometimes changes its mind, and settles near the top.`,
       hood: "Logit lens: the model’s final normalisation and unembedding are applied to the residual stream after every layer, giving the next-token distribution the model would output if it stopped there. It is an approximation; early layers are not trained to be read this way.",
-      dyk: ["It nearly said “Yes”", "For the first word of the Accra answer, the middle layers lean towards “Yes”. Only the last few layers switch to “According”. Sampling at random picked “Yes” in one run, and that answer said it would rain."],
+      dyk: ["It thought in Chinese first", "Pick “unlikely” in the Accra answer. Around layers 19–22 the best guess is 没有必要, Chinese for “no need”, before the English words appear. Models trained on many languages often pass through other languages on the way to the word they write."],
       View: ({ trace }) => <LayerScene trace={trace} /> },
     { id: "where-it-looked", nav: "Where it looked", title: "What the model used to decide",
-      simple: "Why did Ama say you don’t need an umbrella? We deleted each word of the document in turn and asked the model again. The words whose absence changed its choice the most are the ones it relied on. Switch to “Where it looked” to see its attention instead.",
+      simple: "Why did Ama call rain “unlikely”, then suggest an umbrella anyway? We deleted each word of the document in turn and asked the model again. The words whose absence changed its choice the most are the ones it relied on. Switch to “Where it looked” to see its attention instead.",
       hood: "Leave-one-out ablation per word (tokens removed, model re-run, change in the chosen token’s probability), computed for selected steps. Attention is averaged over heads; position 0 is excluded as an attention sink. Attention indicates information flow, not causal importance; the ablation is the causal test.",
       more: "This is the same kind of question interpretability researchers ask, with simpler tools. Research methods such as attribution graphs trace the internal features involved, not just input words.",
       View: ({ trace }) => <LookedScene trace={trace} /> },
