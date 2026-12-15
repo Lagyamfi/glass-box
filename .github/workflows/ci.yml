@@ -47,8 +47,6 @@ jobs:
       - run: npm ci --legacy-peer-deps
       - run: npm run build
         env: { BASE_PATH: /glass-box/forward-pass }
-      - uses: actions/upload-artifact@v4
-        with: { name: forward-pass, path: forward-pass/build }
 
   deploy:
     # Publishes the site to GitHub Pages after both test jobs pass on main.
@@ -69,8 +67,12 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
       - run: npm ci
       - run: npm run build
-      - uses: actions/download-artifact@v4
-        with: { name: forward-pass, path: web/dist/forward-pass }
+      # Build the fork here rather than passing it from the forward-pass job: deploy-pages has failed to find
+      # the Pages artifact when another artifact was uploaded in the same run.
+      - name: Build the forward pass (Transformer Explainer fork)
+        working-directory: forward-pass
+        run: npm ci --legacy-peer-deps && npm run build && cp -r build ../web/dist/forward-pass
+        env: { BASE_PATH: /glass-box/forward-pass }
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: web/dist }

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '~/styles/app.css';
 	import '~/styles/global.scss';
+	import '~/styles/glassbox.css'; // Glass Box theme layer (see GLASSBOX_CHANGES.md)
 	import Topbar from '~/components/Topbar.svelte';
 	import { isLoaded, predictedColor, rootRem, userId } from '~/store';
 	import Article from '~/components/article/Article.svelte';

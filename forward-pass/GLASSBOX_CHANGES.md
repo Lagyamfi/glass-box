@@ -19,3 +19,13 @@ Everything this fork changes relative to upstream (see `UPSTREAM.md`), so update
 ## Connection to the Glass Box story
 - `?text=...` fills in and runs that text once the model has loaded.
 - Top bar: "← Glass Box" link back to the story; `?from=<scene id>` returns to that scene.
+
+## Look (Glass Box theme)
+- `src/styles/glassbox.css` (imported last in `+layout.svelte`): Red Hat type, the Glass Box oxford-blue top bar,
+  magenta accents. The diagram's own colour code (Q blue, K red, V green) is unchanged.
+- `tailwind.config.js`: Red Hat Text / Red Hat Mono as the default sans / mono.
+- `src/store/index.ts`: `predictedColor` is Glass Box magenta (what the model writes, as in the story) instead of purple.
+- `src/components/Topbar.svelte`: title "The forward pass" with a credit link to Transformer Explainer, instead of
+  the pixel-font logo.
+- `src/app.html`: Red Hat fonts instead of Jersey 10; page title and share metadata point to Glass Box and credit
+  Transformer Explainer.

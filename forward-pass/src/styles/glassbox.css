@@ -1,0 +1,98 @@
+/* Glass Box theme layer for the Transformer Explainer fork.
+   Kept in one file so upstream changes merge cleanly. The diagram's own colour code (Q blue, K red,
+   V green) is left as designed; this changes type, the top bar and accents to match the Glass Box story. */
+:root {
+	--gb-band: #0b1f4b;
+	--gb-ink: #0b1f4b;
+	--gb-acc: #e0115f;
+}
+body {
+	font-family: 'Red Hat Text', system-ui, sans-serif;
+	color: var(--gb-ink);
+}
+h1, h2, h3, .title, .column-title {
+	font-family: 'Red Hat Display', system-ui, sans-serif;
+	letter-spacing: -0.01em;
+}
+
+/* Top bar: the Glass Box band */
+.top-bar,
+.top-bar.active {
+	background: var(--gb-band) !important;
+	color: #fff;
+	box-shadow: none !important;
+	padding-bottom: 1.5rem !important; /* room for the hint under the input, inside the band */
+}
+.top-bar .input-wrapper + *,
+.top-bar .inputs p,
+.top-bar .inputs small,
+.top-bar .text-xs,
+.top-bar .text-sm {
+	color: #c6d0ea !important;
+}
+.top-bar .logo {
+	display: flex;
+	flex-direction: column;
+	line-height: 1.1;
+	font-family: 'Red Hat Display', system-ui, sans-serif !important;
+	background: none !important;
+	-webkit-text-fill-color: currentColor !important;
+}
+.top-bar .gb-title {
+	font-weight: 800;
+	font-size: 1.35rem;
+	color: #fff;
+}
+.top-bar .gb-credit {
+	font: 500 0.75rem 'Red Hat Text', sans-serif;
+	color: #c6d0ea !important;
+	text-decoration: none;
+}
+.top-bar .gb-credit:hover {
+	text-decoration: underline;
+}
+.top-bar .glassbox-back {
+	color: #fff;
+	border: 1px solid #ffffff40;
+	border-radius: 999px;
+	padding: 4px 12px;
+}
+.top-bar .glassbox-back:hover {
+	background: #ffffff1a;
+	text-decoration: none;
+}
+.top-bar label,
+.top-bar .text-gray-500:not(.input-wrapper *),
+.top-bar .text-gray-600:not(.input-wrapper *),
+.top-bar .text-gray-700:not(.input-wrapper *) {
+	color: #dfe6f7 !important;
+}
+/* inside the white input: keep the dark ink */
+.top-bar .input-wrapper,
+.top-bar .input-wrapper button,
+.top-bar .input-wrapper .text-box,
+.top-bar .input-wrapper .editable {
+	color: var(--gb-ink) !important;
+}
+.top-bar .input-container {
+	background: #fff !important;
+	border-radius: 0 0.5rem 0.5rem 0;
+}
+.top-bar .helper-text {
+	color: #c6d0ea !important;
+}
+.top-bar .icons svg {
+	fill: #dfe6f7 !important;
+}
+.top-bar input[type='text'],
+.top-bar textarea {
+	color: var(--gb-ink);
+}
+
+/* Accents: Glass Box magenta instead of purple */
+a {
+	color: var(--gb-acc);
+}
+input[type='range'] {
+	accent-color: var(--gb-acc);
+}

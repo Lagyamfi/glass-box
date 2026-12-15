@@ -17,6 +17,11 @@ export default {
 				xs: ''
 			},
 			fontSize: {},
+			// Glass Box: Red Hat type family, as in the story
+			fontFamily: {
+				sans: ['"Red Hat Text"', 'system-ui', 'sans-serif'],
+				mono: ['"Red Hat Mono"', 'ui-monospace', 'monospace']
+			},
 			colors: {
 				cyan: {
 					50: '#ecfeff',

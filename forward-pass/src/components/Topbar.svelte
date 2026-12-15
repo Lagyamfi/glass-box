@@ -22,8 +22,11 @@
 <div class="top-bar flex w-full items-center gap-4 px-10 py-2 pb-3" class:active={isActive}>
 	<!-- Glass Box: way back to the story this view was opened from -->
 	<a class="glassbox-back" href={storyHref} title="Back to the Glass Box story">← Glass Box</a>
-	<div class="logo text-bold text-gray-700" data-click="logo">
-		T<span class="small">RANSFORMER</span> E<span class="small">XPLAINER</span>
+	<div class="logo" data-click="logo">
+		<span class="gb-title">The forward pass</span>
+		<a class="gb-credit" href="https://github.com/poloclub/transformer-explainer" target="_blank" rel="noopener"
+			>based on Transformer Explainer</a
+		>
 	</div>
 	<div class="inputs flex grow items-center">
 		<div class="input-wrapper w-full" class:active={isActive}>
@@ -144,7 +147,7 @@
 		white-space: nowrap;
 		font-weight: 600;
 		font-size: 0.9rem;
-		color: #e0115f;
+		color: #fff;
 		text-decoration: none;
 	}
 	.glassbox-back:hover {

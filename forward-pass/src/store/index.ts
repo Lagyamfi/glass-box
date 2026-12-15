@@ -101,7 +101,8 @@ export const headGap = { x: 5, y: 8, scale: 0 };
 
 export const isBoundingBoxActive = writable(false);
 
-export const predictedColor = theme.colors.purple[600];
+// Glass Box: magenta marks what the model writes, as in the story.
+export const predictedColor = '#e0115f';
 
 // Interactivity
 export const hoveredPath = writable();
