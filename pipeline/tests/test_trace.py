@@ -114,3 +114,21 @@ def test_index_is_up_to_date():
     from glassbox.index import build
     on_disk = json.loads((ROOT / "traces" / "index.json").read_text())
     assert on_disk == build(ROOT / "traces"), "traces/index.json is stale: run `python -m glassbox.index ../traces`"
+
+
+def test_checked_in_internals_reproduce_the_recording():
+    """The logit lens's last layer is the model's real output: same top token, same probability."""
+    from glassbox.internals import MAX_FINAL_GAP, check_final_layer
+    from glassbox.trace import Internals
+
+    for path in TRACES:
+        t = Trace.model_validate_json(path.read_text())
+        for a in t.attachments:
+            if a.kind != "internals":
+                continue
+            ins = Internals.model_validate_json((path.parent / a.path).read_text())
+            calls = {e.id: e for e in t.events if e.type == "model_call"}
+            for ci in ins.calls:
+                agree, worst = check_final_layer(ci, calls[ci.model_call_id])
+                assert agree == len(ci.steps), f"{path.name} {ci.model_call_id}: top tokens differ"
+                assert worst <= MAX_FINAL_GAP, f"{path.name} {ci.model_call_id}: probabilities differ by {worst:.3f}"

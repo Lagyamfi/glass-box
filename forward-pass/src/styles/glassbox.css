@@ -112,3 +112,7 @@ input[type='range'] {
 	border-color: transparent !important;
 	color: #c6d0ea !important;
 }
+/* the hint under the input stays on one line inside the band (it wrapped over the diagram) */
+.top-bar .helper-text {
+	white-space: nowrap;
+}

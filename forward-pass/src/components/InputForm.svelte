@@ -221,7 +221,7 @@
 					>
 				{:else if $isLoaded && $isFetchingModel}
 					<span class="helper-text"
-						>Try the examples while the model downloads (about 1.2 GB, once)</span
+						>Examples ready · model downloading (1.2 GB, once)</span
 					>
 				{:else if exceedLimit}
 					<span class="helper-text">You can enter up to {wordLimit} words.</span>
