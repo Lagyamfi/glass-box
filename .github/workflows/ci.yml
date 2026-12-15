@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch: # re-deploy without a commit (Pages deploys sometimes fail on GitHub's side)
 
 jobs:
   pipeline:
@@ -50,7 +51,7 @@ jobs:
 
   deploy:
     # Publishes the site to GitHub Pages after both test jobs pass on main.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: [pipeline, web, forward-pass]
     runs-on: ubuntu-latest
     permissions:
