@@ -83,6 +83,20 @@ export async function loadVariants(trace: Trace): Promise<Trace[]> {
   return Promise.all(entries.map((e) => loadTrace(e.path)));
 }
 
+export interface Member { path: string; trace: Trace }
+
+/** A run with its "what if" variants, the original first. Empty for an opened file or a run not in the index. */
+export async function loadFamily(trace: Trace, path: string): Promise<Member[]> {
+  if (trace === local) return [];
+  const index = await loadIndex();
+  if (!index.some((e) => e.path === path)) return []; // an archived run is not compared with the current ones
+  const baseId = trace.variant?.of ?? trace.id;
+  const entries = index.filter((e) => e.id === baseId || e.variant?.of === baseId).sort((x, y) => Number(!!x.variant) - Number(!!y.variant));
+  return Promise.all(entries.map(async (e) => ({ path: e.path, trace: e.path === path ? trace : await loadTrace(e.path) })));
+}
+
+export const isLocal = (trace: Trace) => trace === local;
+
 /** Run an async loader for a component; returns data, error, or neither while loading. */
 export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): { data?: T; error?: string } {
   const [state, setState] = useState<{ data?: T; error?: string }>({});

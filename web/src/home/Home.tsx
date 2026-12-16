@@ -44,6 +44,7 @@ export default function Home() {
   const { data: index, error } = useAsync(loadIndex, []);
   const [topic, setTopic] = useState<string | null>(null);
   const [over, setOver] = useState(false);
+  const [dropError, setDropError] = useState<string | null>(null);
   const bases = (index ?? []).filter((e) => !e.variant);
   const variantsOf = (id: string) => (index ?? []).filter((e) => e.variant?.of === id);
   const count = (t: string | null) => (index ?? []).filter((e) => !t || (e.topic ?? bases.find((b) => b.id === e.variant?.of)?.topic) === t).length;
@@ -60,7 +61,7 @@ export default function Home() {
       await openLocalTrace(file);
       navigate({ view: "run", trace: LOCAL });
     } catch (err) {
-      alert(String((err as Error).message ?? err));
+      setDropError(String((err as Error).message ?? err));
     }
   };
 
@@ -74,7 +75,7 @@ export default function Home() {
         </div>
       </TopBar>
 
-      <div className="pad"><div className="wrap home">
+      <main className="pad page"><div className="wrap home">
         <section className="doors" aria-label="Three ways in">
           <Link to={{ view: "story" }} className="door">
             <small>Story · {STEP_IDS.length} steps</small>
@@ -111,6 +112,7 @@ export default function Home() {
           </div>
           <p className="note">Each run is one recording with no randomness: it shows what happened once, not how often. A “what if” is the same run with one thing changed.</p>
           {error && <p role="alert">{error}</p>}
+          {dropError && <p role="alert">{dropError}</p>}
           <div className="cards">
             {shown.map((b) => (
               <article key={b.id} className="card">
@@ -158,7 +160,7 @@ export default function Home() {
           <h2>Topics to come</h2>
           <span>Retrieval (RAG) · MCP resources and prompts · parallel tool calls and errors · prompt caching · sub-agents · real Claude Code sessions</span>
         </section>
-      </div></div>
+      </div></main>
     </div>
   );
 }

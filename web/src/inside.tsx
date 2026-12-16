@@ -353,7 +353,7 @@ export function InsideCall({ trace, call }: { trace: Trace; call: ModelCall }) {
           <h4>How “{chosen}” formed, layer by layer</h4>
           <p className="note">Its best guess after each layer, read from the bottom up{all ? "" : ": the output, and each layer where the guess changes"}.</p>
           <LayerTower lens={lens} only={all ? undefined : changeLayers(lens)} key={`${call.id}-${step}-${all}`} />
-          <button className="ex-fold" onClick={() => setAll(!all)}>{all ? "Show only the layers where the guess changes" : `Show all ${lens.length} layers`}</button>
+          <button className="ex-fold" onClick={() => setAll(!all)}>{all ? "Show only the layers where the guess changes" : "Show every layer"}</button>
           <p className="note">Limits: this reads each layer with the model’s final output step (the “logit lens”). Early layers were not trained to be read this way, so treat them as a rough view.</p>
         </section>
         <section>
