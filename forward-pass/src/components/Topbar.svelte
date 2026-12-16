@@ -3,11 +3,19 @@
 	import { fade } from 'svelte/transition';
 	import { page } from '$app/stores';
 	import { base } from '$app/paths';
-	// Glass Box: the story lives one level up; ?from=<scene id> returns to that scene.
-	const storyHref = (() => {
-		const root = base.replace(/\/forward-pass$/, '') + '/';
-		const from = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('from') : null;
-		return from && /^[a-z-]+$/.test(from) ? `${root}#${from}` : root;
+	// Glass Box: the rest of the site lives one level up. The same links as its top bar, plus a way back
+	// to where this view was opened from: ?from=<story step>, or ?from=run for a recorded run.
+	// `base` is absolute in the browser and relative while the page is prerendered.
+	const root = base.startsWith('/') ? base.replace(/\/forward-pass$/, '') + '/' : `${base}/../`;
+	const back = (() => {
+		if (typeof window === 'undefined') return null;
+		const from = new URLSearchParams(window.location.search).get('from');
+		if (!from || !/^[a-z-]+$/.test(from)) return null;
+		if (from !== 'run') return { href: `${root}?view=story#${from}`, label: '← Back to the story' };
+		// a run's address (which run, which model call) is only known from the page we came from
+		const ref = document.referrer;
+		const same = ref && new URL(ref).origin === window.location.origin && ref.includes('view=run');
+		return { href: same ? ref : `${root}#runs`, label: '← Back to the run' };
 	})();
 	import InputForm from '~/components/InputForm.svelte';
 	import { ga } from '~/utils/event';
@@ -20,8 +28,14 @@
 </script>
 
 <div class="top-bar flex w-full items-center gap-4 px-10 py-2 pb-3" class:active={isActive}>
-	<!-- Glass Box: way back to the story this view was opened from -->
-	<a class="glassbox-back" href={storyHref} title="Back to the Glass Box story">← Glass Box</a>
+	<!-- Glass Box: the site's top bar links, and the way back to where this view was opened from -->
+	<nav class="glassbox-nav" aria-label="Glass Box">
+		<!-- rel="external": these leave this app for the main site -->
+		<a class="glassbox-home" href={root} rel="external">Glass Box</a>
+		<a href={`${root}?view=story`} rel="external">Story</a>
+		<a href={`${root}#runs`} rel="external">Runs</a>
+		{#if back}<a class="glassbox-back" href={back.href} rel="external">{back.label}</a>{/if}
+	</nav>
 	<div class="logo" data-click="logo">
 		<span class="gb-title">The forward pass</span>
 		<a class="gb-credit" href="https://github.com/poloclub/transformer-explainer" target="_blank" rel="noopener"
@@ -143,14 +157,42 @@
 			}
 		}
 	}
-	.glassbox-back {
+	.glassbox-nav {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
 		white-space: nowrap;
-		font-weight: 600;
 		font-size: 0.9rem;
-		color: #fff;
+	}
+	.glassbox-nav a {
+		color: #c6d0ea;
+		font-weight: 500;
 		text-decoration: none;
 	}
-	.glassbox-back:hover {
-		text-decoration: underline;
+	.glassbox-nav a:hover {
+		color: #fff;
+	}
+	.glassbox-nav .glassbox-home {
+		color: #fff;
+		font-weight: 800;
+		font-size: 1.05rem;
+	}
+	/* the controls need the room on smaller screens: keep the home link and the way back */
+	@media (max-width: 1500px) {
+		.glassbox-nav:has(.glassbox-back) a:not(.glassbox-home):not(.glassbox-back) {
+			display: none;
+		}
+	}
+	@media (max-width: 1300px) {
+		.glassbox-nav a:not(.glassbox-home):not(.glassbox-back) {
+			display: none;
+		}
+	}
+	.glassbox-nav .glassbox-back {
+		color: #fff;
+		font-weight: 600;
+		border: 1px solid #ffffff50;
+		border-radius: 999px;
+		padding: 0.2rem 0.7rem;
 	}
 </style>

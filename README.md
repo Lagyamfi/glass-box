@@ -7,11 +7,14 @@ the model computes inside. Everything shown comes from real recorded runs of an 
 
 Live: https://lagyamfi.github.io/glass-box/
 
-| View | What it is |
+| Page | What it is |
 |------|------------|
-| **Story** (`/`) | One conversation ("Will it rain in Accra tomorrow?") in 14 steps, from the chat window down to the layers. Simple and Under-the-hood modes. |
-| **Trace explorer** (`/?view=explore`) | Any recorded run, event by event: sessions, tool discovery, MCP messages, memory, every model call's exact document and what changed since the previous call. |
+| **Home** (`/`) | Three ways in, the recorded runs by topic with what to notice in each, and how to make and open your own run. |
+| **Story** (`/?view=story`) | One conversation ("Will it rain in Accra tomorrow?") in four chapters, from the chat window down to the layers, with links into the real runs. Plain and Technical levels. |
+| **A run** (`/?view=run&trace=<file>`) | Any recorded run: how the app was set up (with links to the code), what to notice, the run next to its "what if" variants, and every step. A model call shows what changed in its document message by message, what it wrote, and what happened inside the model. |
 | **Forward pass** (`/forward-pass/`) | Granite running in the browser, drawn block by block (a fork of Transformer Explainer, see `forward-pass/`). |
+
+The design, and why it is shaped this way, is in [`docs/DESIGN.md`](docs/DESIGN.md).
 
 ## How it fits together
 

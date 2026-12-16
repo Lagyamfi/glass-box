@@ -83,15 +83,26 @@ Technical.
 Repeated runs and their counts (the slot is reserved), a separate runs page, phone-specific layouts, and any
 change to the forward pass's own diagram.
 
-## Build order
+## Build order (all four built, 16 Dec 2026)
 
-1. Shared top bar, home page, addresses.
+1. Shared top bar, home page, addresses. `web/src/route.ts`, `shell/TopBar.tsx`, `home/Home.tsx`; the
+   forward pass carries the same links in its own top bar.
 2. Run page: setup, notice, grouped timeline, message diff, new labels, compare, the Inside tab.
-3. Story chapters and links to runs.
-4. Opening a dropped trace file.
+   `web/src/explorer/` (`run.ts` derives everything from the trace; `code.ts` maps events to the code).
+3. Story chapters and links to runs. `web/src/story/chapters.ts`.
+4. Opening a dropped trace file. It stays in the tab's memory; a reload asks for the file again.
+
+Decisions made while building:
+
+- With no event in the address, a run opens on the first thing to notice.
+- A run and its variants are compared over the turns they all have; a run that goes on longer says so.
+- An archived run (`traces/compare/`) opens, but is not compared with current runs and shows no record
+  command, because its scenario has changed since.
+- Code links point at the commit that recorded the run when the trace has one, else at `main`.
 
 ## Adding a topic later (for example retrieval)
 
 Add the harness part and its trace events, record a scenario with a `topic` and `notice`, teach
-`web/src/explorer/events.ts` to describe the new events, and add the topic's label and colour in
-`web/src/topics.ts`. The home page, the run page and the diff need no other change.
+`web/src/explorer/events.ts` to describe the new events and `web/src/explorer/code.ts` where they are
+produced, and add the topic's label and colour in `web/src/topics.ts`. The home page, the run page and the
+diff need no other change.

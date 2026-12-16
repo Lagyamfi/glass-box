@@ -58,7 +58,8 @@ Sizes and constants come from the model entry in `src/store/index.ts` (`kv_head_
 
 ## Connection to the Glass Box story
 - `?text=...` fills in and runs that text once the model has loaded.
-- Top bar: "← Glass Box" link back to the story; `?from=<scene id>` returns to that scene.
+- Top bar: the site's links (Glass Box, Story, Runs) and a way back: `?from=<story step>` returns to that
+  step, `?from=run` to the recorded run this view was opened from.
 
 ## Look (Glass Box theme)
 - `src/styles/glassbox.css` (imported last in `+layout.svelte`): Red Hat type, the Glass Box oxford-blue top bar,
