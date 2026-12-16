@@ -84,7 +84,7 @@ class ContextManager:
         cut = groups[-1][0]
         old = messages[1:cut]
         summary, call_id = self.summarise(self.policy.summary_prompt or DEFAULT_SUMMARY_PROMPT, transcript(old))
-        out = [messages[0], {"role": "user", "content": SUMMARY_PREFIX + summary}, *messages[cut:]]
+        out = [messages[0], {"role": "user", "content": SUMMARY_PREFIX + summary, "segment": "summary"}, *messages[cut:]]
         after = self.count(out)
         note = None
         if after > budget:  # recorded, not hidden: a summary can be longer than what it replaced

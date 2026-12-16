@@ -11,7 +11,17 @@
         "change": "The forecast says a 40% chance of rain instead of 5%",
         "key": "rain-40"
       },
-      "attachments": []
+      "attachments": [],
+      "topic": "tools",
+      "notice": "Only the tool result changed, to a 40% chance of rain, and the answer followed it: \u201cso it might be a good idea to carry an umbrella.\u201d",
+      "created": "2026-12-15T17:31:19+00:00",
+      "model_calls": 2,
+      "sessions": 1,
+      "context": null,
+      "memory": false,
+      "tool_sources": [
+        "mock"
+      ]
     },
     {
       "id": "accra-umbrella--rain-90",
@@ -24,7 +34,17 @@
         "change": "The forecast says a 90% chance of rain instead of 5%",
         "key": "rain-90"
       },
-      "attachments": []
+      "attachments": [],
+      "topic": "tools",
+      "notice": "Only the tool result changed, to a 90% chance of rain. The answer now opens with \u201cYes\u201d and ends \u201cYou should carry an umbrella.\u201d",
+      "created": "2026-12-15T17:31:51+00:00",
+      "model_calls": 2,
+      "sessions": 1,
+      "context": null,
+      "memory": false,
+      "tool_sources": [
+        "mock"
+      ]
     },
     {
       "id": "accra-umbrella",
@@ -38,6 +58,16 @@
           "path": "accra-umbrella.internals.json",
           "description": "Logit lens, attention and leave-one-out for this run"
         }
+      ],
+      "topic": "tools",
+      "notice": "The model did not fetch the weather. It wrote a request as text; the app ran the tool and pasted the result into the next document.",
+      "created": "2026-12-15T17:30:50+00:00",
+      "model_calls": 4,
+      "sessions": 1,
+      "context": null,
+      "memory": false,
+      "tool_sources": [
+        "mock"
       ]
     },
     {
@@ -46,7 +76,17 @@
       "path": "mcp-weather.json",
       "fidelity": 1,
       "model": "ibm-granite/granite-4.0-1b",
-      "attachments": []
+      "attachments": [],
+      "topic": "mcp",
+      "notice": "Before the conversation starts, the app asks the MCP server which tools it has. That takes 5 messages: initialize and its reply, a notification, tools/list and its reply.",
+      "created": "2026-12-15T17:34:22+00:00",
+      "model_calls": 2,
+      "sessions": 1,
+      "context": null,
+      "memory": false,
+      "tool_sources": [
+        "mcp"
+      ]
     },
     {
       "id": "memory-kumasi--not-asked",
@@ -59,7 +99,17 @@
         "change": "The user mentions where they live but does not ask the app to remember it",
         "key": "not-asked"
       },
-      "attachments": []
+      "attachments": [],
+      "topic": "memory",
+      "notice": "The user mentioned Kumasi but did not ask to be remembered. The model checked the weather instead and saved nothing.",
+      "created": "2026-12-16T09:02:20+00:00",
+      "model_calls": 4,
+      "sessions": 2,
+      "context": null,
+      "memory": true,
+      "tool_sources": [
+        "mock"
+      ]
     },
     {
       "id": "memory-kumasi",
@@ -67,7 +117,17 @@
       "path": "memory-kumasi.json",
       "fidelity": 1,
       "model": "ibm-granite/granite-4.0-1b",
-      "attachments": []
+      "attachments": [],
+      "topic": "memory",
+      "notice": "Asked to remember, the model called the remember tool with one word, \u201cKumasi\u201d. The app stored it; the model itself keeps nothing.",
+      "created": "2026-12-16T09:01:15+00:00",
+      "model_calls": 4,
+      "sessions": 2,
+      "context": null,
+      "memory": true,
+      "tool_sources": [
+        "mock"
+      ]
     },
     {
       "id": "trip-compaction--truncate",
@@ -80,7 +140,18 @@
         "change": "The app drops the oldest messages instead of summarising them",
         "key": "truncate"
       },
-      "attachments": []
+      "attachments": [],
+      "topic": "context",
+      "notice": "The app dropped the oldest exchange twice (218 \u2192 172 tokens, then 213 \u2192 165), including the message that named Esi and the travel date.",
+      "created": "2026-12-16T09:00:21+00:00",
+      "model_calls": 5,
+      "sessions": 1,
+      "context": {
+        "kind": "truncate",
+        "budget": 200
+      },
+      "memory": false,
+      "tool_sources": []
     },
     {
       "id": "trip-compaction",
@@ -88,7 +159,18 @@
       "path": "trip-compaction.json",
       "fidelity": 1,
       "model": "ibm-granite/granite-4.0-1b",
-      "attachments": []
+      "attachments": [],
+      "topic": "context",
+      "notice": "At turn 4 the document reached 218 tokens, over the 200 the app allows, so the app asked the model to summarise the 6 older messages.",
+      "created": "2026-12-16T08:59:34+00:00",
+      "model_calls": 6,
+      "sessions": 1,
+      "context": {
+        "kind": "compact",
+        "budget": 200
+      },
+      "memory": false,
+      "tool_sources": []
     }
   ]
 }

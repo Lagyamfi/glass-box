@@ -628,6 +628,32 @@
       "title": "ModelOutput",
       "type": "object"
     },
+    "Notice": {
+      "additionalProperties": false,
+      "description": "Something worth noticing in a run, written by a person, pointing at the event that shows it.",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "event": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Id of the event that shows it."
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "Notice",
+      "type": "object"
+    },
     "Provenance": {
       "additionalProperties": false,
       "properties": {
@@ -653,6 +679,18 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "commit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Git commit of the code that recorded the trace."
         }
       },
       "required": [
@@ -890,6 +928,8 @@
             "assistant",
             "tool_call",
             "tool_result",
+            "memory",
+            "summary",
             "frame"
           ],
           "type": "string"
@@ -1140,10 +1180,11 @@
   "additionalProperties": false,
   "properties": {
     "schema": {
-      "default": "glassbox-trace/0.2",
+      "default": "glassbox-trace/0.3",
       "enum": [
         "glassbox-trace/0.1",
-        "glassbox-trace/0.2"
+        "glassbox-trace/0.2",
+        "glassbox-trace/0.3"
       ],
       "type": "string"
     },
@@ -1152,6 +1193,24 @@
     },
     "title": {
       "type": "string"
+    },
+    "topic": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "What the run teaches, e.g. 'tools', 'mcp', 'memory', 'context'."
+    },
+    "notice": {
+      "items": {
+        "$ref": "#/$defs/Notice"
+      },
+      "type": "array"
     },
     "fidelity": {
       "description": "0 harness only, 1 + token probabilities, 2 + model internals.",

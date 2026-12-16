@@ -5,6 +5,7 @@ Qwen2.5/3 write tool calls as JSON inside <tool_call> tags; Qwen3.5 uses an XML 
 """
 from __future__ import annotations
 
+from .base import plain
 from .tagged import TaggedToolAdapter
 
 
@@ -16,6 +17,7 @@ class QwenAdapter(TaggedToolAdapter):
 
     def render(self, messages, tools, generation_prompt=True):
         kw = dict(tools=tools, add_generation_prompt=generation_prompt, tokenize=False)
+        messages = plain(messages)
         try:  # Qwen3 and later: switch off the thinking block so the trace shows the plain loop
             return self.tok.apply_chat_template(messages, enable_thinking=False, **kw)
         except TypeError:

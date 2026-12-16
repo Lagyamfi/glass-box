@@ -86,7 +86,7 @@ export function ForwardPassLink({ text, from }: { text: string; from: string }) 
   return (
     <p className="note" style={{ marginTop: 12 }}>
       <a className="btn" href={href}>See every step of the forward pass →</a>{" "}
-      Opens Transformer Explainer with this text, running GPT-2 (a small 2019 model) in your browser.
+      Runs the same model in your browser on the last 12 words, without the app’s instructions, so its numbers will differ from this recording.
     </p>
   );
 }
@@ -113,13 +113,14 @@ export function guessPath(lens: [string, number][][], minP = 0.05): string[] {
 }
 
 /** The layer-by-layer guesses for one token, drawn bottom (input) to top (output). Shared by recorded and live views. */
-export function LayerTower({ lens, settle }: { lens: [string, number][][]; settle?: number }) {
+export function LayerTower({ lens, settle, only }: { lens: [string, number][][]; settle?: number; only?: number[] }) {
   const L = lens.length - 1;
   const from = settle ?? settleLayer(lens);
   return (
     <div className="tower">
       {lens.map((_, i) => {
         const layer = L - i;
+        if (only && !only.includes(layer)) return null;
         const guesses = lens[layer];
         const [text, lp] = guesses[0];
         const faint = prob(lp) < 0.05;
@@ -159,6 +160,12 @@ export function LayerScene({ trace }: { trace: Trace }) {
       </Panel>
     </>
   );
+}
+
+/** The layers worth showing first: the output, and each layer where the top guess differs from the layer above. */
+export function changeLayers(lens: [string, number][][]): number[] {
+  const L = lens.length - 1;
+  return lens.map((_, k) => k).filter((k) => k === L || lens[k][0][0] !== lens[k + 1][0][0]);
 }
 
 /* ---- where it looked ------------------------------------------------------------------------- */
@@ -310,3 +317,68 @@ export function WhatIfScene({ trace }: { trace: Trace }) {
 }
 
 export { modelCalls };
+
+/* ---- one model call, for the run page --------------------------------------------------------- */
+
+/** Inside one recorded model call: how a chosen token formed layer by layer, and what it relied on. */
+export function InsideCall({ trace, call }: { trace: Trace; call: ModelCall }) {
+  const { data: ins, error } = useInternals(trace);
+  const ci = ins?.calls.find((c) => c.model_call_id === call.id);
+  const tested = useMemo(() => ins?.ablations?.filter((a) => a.model_call_id === call.id).map((a) => a.step) ?? [], [ins, call.id]);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [all, setAll] = useState(false);
+  if (error || ins === undefined) return <Loading error={error} />;
+  if (!ins || !ci) return <p className="note">Nothing was recorded inside the model for this call.</p>;
+  const steps = call.output.steps ?? [];
+  const step = Math.min(picked ?? (tested.length ? tested[tested.length - 1] : 0), ci.steps.length - 1);
+  const lens = ci.steps[step].lens;
+  const chosen = showToken(steps[step].token.text).trim();
+  const ab = ablationFor(ins, call.id, step);
+  const top = ab ? effects(ab).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).slice(0, 6) : [];
+  return (
+    <>
+      <div>
+        <p className="note" style={{ marginTop: 0 }}>Pick a token it wrote. Dotted ones also have the leave-one-out test.</p>
+        <div className="chips pick">
+          {steps.map((s, k) => s.token.text.startsWith("<|") ? null : (
+            <button key={k} className={`chip${k === step ? " sel" : ""}${tested.includes(k) ? " tested" : ""}`}
+              style={{ "--c": "var(--c-assistant)" } as React.CSSProperties} onClick={() => { setPicked(k); setAll(false); }}>
+              {showToken(s.token.text)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="inside2">
+        <section>
+          <h4>How “{chosen}” formed, layer by layer</h4>
+          <p className="note">Its best guess after each layer, read from the bottom up{all ? "" : ": the output, and each layer where the guess changes"}.</p>
+          <LayerTower lens={lens} only={all ? undefined : changeLayers(lens)} key={`${call.id}-${step}-${all}`} />
+          <button className="ex-fold" onClick={() => setAll(!all)}>{all ? "Show only the layers where the guess changes" : "Show every layer"}</button>
+          <p className="note">Limits: this reads each layer with the model’s final output step (the “logit lens”). Early layers were not trained to be read this way, so treat them as a rough view.</p>
+        </section>
+        <section>
+          <h4>What it relied on</h4>
+          {ab ? (
+            <>
+              <p className="note">Each word of the document removed in turn and the model run again. Chance of “{chosen}” with everything: {pct(prob(ab.logprob))}.</p>
+              <div className="bars loo">
+                {top.map((e, i) => (
+                  <div key={i} className={e.delta > 0 ? "win" : ""}>
+                    <span className="tk">without {e.text.trim() || "␣"}</span>
+                    <span className="tr"><div style={{ width: `${(e.without * 100).toFixed(1)}%`, background: e.delta > 0 ? "var(--acc)" : "var(--c-user)" }} /></span>
+                    <span className="pv">{pct(e.without)}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="note">The six words whose removal changed it most. Pink: the token became less likely without the word; blue: more likely.</p>
+              <p className="note">Limits: removing a word also shifts every later word one place, and words can matter only in combination. A small change here is weak evidence.</p>
+            </>
+          ) : (
+            <p className="note">The leave-one-out test was run only for the dotted tokens: it re-runs the model once for every word of the document.</p>
+          )}
+        </section>
+      </div>
+      <ForwardPassLink text={steps.slice(0, step).map((s) => s.token.text).join("")} from="run" />
+    </>
+  );
+}

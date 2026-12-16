@@ -1,10 +1,22 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Trace } from "./trace/schema.gen";
 import { scenes, type TokenizerCompare } from "./scenes";
 import { ModeContext } from "./mode";
 import { SUPPORTED } from "./trace/load";
+import { BASE, href } from "./route";
+import { Link, TopBar } from "./shell/TopBar";
+import { CHAPTERS, chapterOf, RUN_LINKS, STEP_IDS } from "./story/chapters";
+import { modelName } from "./topics";
 
-const BASE = import.meta.env.BASE_URL;
+/** The level of detail is remembered on this device; Technical unless the reader chose Plain. */
+const LEVEL_KEY = "glassbox.level";
+function savedLevel(): boolean {
+  try { return localStorage.getItem(LEVEL_KEY) !== "plain"; } catch { return true; }
+}
+function saveLevel(technical: boolean) {
+  try { localStorage.setItem(LEVEL_KEY, technical ? "technical" : "plain"); } catch { /* private mode: not remembered */ }
+}
+
 const TRACE_URL = `${BASE}traces/accra-umbrella.json`;
 const TOKENIZERS_URL = `${BASE}traces/extras/tokenizer-compare.json`;
 
@@ -21,11 +33,15 @@ async function load(): Promise<Loaded> {
 export default function App() {
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [hood, setHood] = useState(false);
-  const list = useMemo(() => (data ? scenes(data.trace) : []), [data]);
+  const [hood, setHoodState] = useState(savedLevel);
+  const setHood = (technical: boolean) => { setHoodState(technical); saveLevel(technical); };
+  // steps in chapter order (the scene list is keyed by id)
+  const list = useMemo(() => {
+    const all = data ? scenes(data.trace) : [];
+    return STEP_IDS.map((id) => all.find((s) => s.id === id)).filter((s) => s !== undefined);
+  }, [data]);
   const fromHash = useCallback(() => Math.max(0, list.findIndex((s) => `#${s.id}` === location.hash)), [list]);
   const [cur, setCur] = useState(0);
-  const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => { load().then(setData, (e) => setError(String(e.message ?? e))); }, []);
   useEffect(() => { if (list.length) setCur(fromHash()); }, [list, fromHash]);
@@ -38,7 +54,7 @@ export default function App() {
   const go = useCallback((i: number) => {
     const k = Math.max(0, Math.min(list.length - 1, i));
     setCur(k);
-    if (list[k]) history.replaceState(null, "", `#${list[k].id}`);
+    if (list[k]) history.replaceState(null, "", href({ view: "story", step: list[k].id }));
   }, [list]);
 
   useEffect(() => {
@@ -51,37 +67,38 @@ export default function App() {
     return () => removeEventListener("keydown", onKey);
   }, [cur, go]);
 
-  useEffect(() => {
-    const nav = navRef.current, b = nav?.children[cur] as HTMLElement | undefined;
-    if (nav && b) nav.scrollTo({ left: b.offsetLeft - nav.offsetLeft - 16, behavior: "smooth" });
-  }, [cur]);
-
   const S = list[cur];
+  const chapter = S ? chapterOf(S.id) : CHAPTERS[0];
+  const indexOf = (id: string) => list.findIndex((s) => s.id === id);
+  const links = S ? RUN_LINKS[S.id] ?? [] : [];
   return (
     <ModeContext.Provider value={{ hood }}>
       <div className={hood ? "hood" : ""}>
-        <header className="pad">
-          <div className="wrap">
-            <div className="hrow">
-              <div>
-                <h1>Glass Box</h1>
-                <p>What really happens when you chat with an AI assistant, shown with one real conversation.</p>
-              </div>
-              <div className="hlinks">
-                <a className="ex-back" href={`${BASE}?view=explore`}>Trace explorer</a>
-                <div className="mode" role="group" aria-label="Level of detail">
-                  <button aria-pressed={!hood} onClick={() => setHood(false)}>Simple</button>
-                  <button aria-pressed={hood} onClick={() => setHood(true)}>Under the hood</button>
-                </div>
-              </div>
-            </div>
-            <nav ref={navRef} aria-label="Scenes">
-              {list.map((s, i) => (
-                <button key={s.id} aria-current={i === cur ? "step" : undefined} onClick={() => go(i)}>{s.nav}</button>
+        <TopBar here="story" model={data ? modelName(data.trace.model.id) : undefined}>
+          <div className="storybar">
+            <div className="chapters" role="tablist" aria-label="Chapters">
+              {CHAPTERS.map((c, i) => (
+                <button key={c.id} role="tab" aria-selected={c === chapter} onClick={() => go(indexOf(c.steps[0]))}>
+                  {c.steps.length > 1 ? <>{i + 1} {c.title} <small>· {c.steps.length}</small></> : c.title}
+                </button>
               ))}
-            </nav>
+            </div>
+            <div className="mode" role="group" aria-label="Level of detail">
+              <button aria-pressed={!hood} onClick={() => setHood(false)}>Plain</button>
+              <button aria-pressed={hood} onClick={() => setHood(true)}>Technical</button>
+            </div>
           </div>
-        </header>
+        </TopBar>
+
+        <div className="pad"><div className="wrap">
+          <nav className="steps" aria-label="Steps in this chapter">
+            {chapter.steps.map((id) => {
+              const s = list[indexOf(id)];
+              return s && <button key={id} aria-current={indexOf(id) === cur ? "step" : undefined} onClick={() => go(indexOf(id))}>{s.nav}</button>;
+            })}
+            {S && <span>Step {cur + 1} of {list.length}</span>}
+          </nav>
+        </div></div>
 
         <main className="pad wrap">
           <section className="cap">
@@ -96,8 +113,13 @@ export default function App() {
                 <p className="lead only-hood">{S.hood}</p>
                 {S.more && <details><summary>Explain more</summary><p>{S.more}</p></details>}
                 {S.dyk && <div className="dyk"><b>{S.dyk[0]}</b>{S.dyk[1]}</div>}
+                {links.length > 0 && (
+                  <div className="dyk runlinks">
+                    <b>See it in a real run</b>
+                    {links.map((l) => <Link key={l.label} to={{ view: "run", trace: l.trace, event: l.event }}>{l.label} →</Link>)}
+                  </div>
+                )}
                 <div className="pager">
-                  <span>{cur + 1} of {list.length}</span>
                   <button className="btn" disabled={cur === 0} onClick={() => go(cur - 1)}>Back</button>
                   <button className="btn pri" disabled={cur === list.length - 1} onClick={() => go(cur + 1)}>Next</button>
                 </div>

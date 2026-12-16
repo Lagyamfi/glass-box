@@ -52,7 +52,7 @@ export interface WordEffect {
    */
   end: number;
   text: string;
-  segment: "system" | "tools" | "user" | "assistant" | "tool_call" | "tool_result" | "frame";
+  segment: "system" | "tools" | "user" | "assistant" | "tool_call" | "tool_result" | "memory" | "summary" | "frame";
   /**
    * Log-probability of the target token with this word removed.
    */

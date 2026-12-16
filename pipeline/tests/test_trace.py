@@ -132,3 +132,19 @@ def test_checked_in_internals_reproduce_the_recording():
                 agree, worst = check_final_layer(ci, calls[ci.model_call_id])
                 assert agree == len(ci.steps), f"{path.name} {ci.model_call_id}: top tokens differ"
                 assert worst <= MAX_FINAL_GAP, f"{path.name} {ci.model_call_id}: probabilities differ by {worst:.3f}"
+
+
+def test_notice_lines_point_at_real_events_and_quote_real_text():
+    """What a person wrote about a run must hold in the run: events exist, quoted phrases occur."""
+    import re
+
+    for path in TRACES:
+        t = Trace.model_validate_json(path.read_text())
+        known = {e.id for e in t.events}
+        said = json.dumps([e.model_dump() for e in t.events], ensure_ascii=False)
+        for n in t.notice:
+            assert n.event is None or n.event in known, f"{path.name}: no event {n.event!r}"
+            for phrase in re.findall(r"“([^”]+)”", n.text):
+                assert phrase in said, f"{path.name}: “{phrase}” does not occur in the run"
+        if path.parent.name == "traces" and not t.variant:
+            assert t.topic and t.notice, f"{path.name}: a base run needs a topic and notice lines"

@@ -337,7 +337,7 @@ function RecapScene() {
       <Panel title="Keep going">
         <p style={{ margin: 0 }}>
           <a href={`${import.meta.env.BASE_URL}forward-pass/`}>The forward pass</a>: this model, block by block, in your browser ·{" "}
-          <a href={`${import.meta.env.BASE_URL}?view=explore`}>Trace explorer</a>: every recorded run, including memory, compaction and MCP
+          <a href={`${import.meta.env.BASE_URL}#runs`}>The recorded runs</a>: every step of an agent, including memory, compaction and MCP
         </p>
         <p className="note">
           Elsewhere: <a href="https://poloclub.github.io/transformer-explainer/">Transformer Explainer</a> · <a href="https://bbycroft.net/llm">LLM Visualization</a> · <a href="https://www.3blue1brown.com/topics/neural-networks">3Blue1Brown: neural networks</a>

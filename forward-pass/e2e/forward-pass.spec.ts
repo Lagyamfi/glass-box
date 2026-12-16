@@ -48,3 +48,18 @@ test('the diagram shows Granite parts', async ({ page }) => {
 	await expect(page.getByText('× 0.22').first()).toBeAttached();
 	await expect(page.locator('.operation-col.dropout')).toHaveCount(0);
 });
+
+test('the top bar links to the rest of the site and back to where the visitor came from', async ({ page }) => {
+	const nav = page.getByRole('navigation', { name: 'Glass Box' });
+	const target = (name: string | RegExp) => nav.getByRole('link', { name }).evaluate((a: HTMLAnchorElement) => new URL(a.href).pathname + new URL(a.href).search + new URL(a.href).hash);
+	expect(await target('Glass Box')).toBe('/glass-box/');
+	expect(await target('Story')).toBe('/glass-box/?view=story');
+	expect(await target('Runs')).toBe('/glass-box/#runs');
+	await expect(nav.getByRole('link', { name: /Back/ })).toHaveCount(0);
+	// with a way back shown, the other links give their room to the controls on this screen size
+	await page.goto('./?from=layer-by-layer');
+	await expect(nav.getByRole('link', { name: 'Glass Box' })).toBeVisible();
+	expect(await target(/Back to the story/)).toBe('/glass-box/?view=story#layer-by-layer');
+	await page.goto('./?from=run');
+	expect(await target(/Back to the run/)).toBe('/glass-box/#runs');
+});

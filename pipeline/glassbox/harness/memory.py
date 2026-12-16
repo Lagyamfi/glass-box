@@ -34,8 +34,12 @@ class Memory(ToolSource):
         self.items.append(fact)
         return Outcome({"saved": fact}, self.source)
 
+    def block(self) -> str:
+        """The text the harness appends to the system prompt; empty when nothing is saved."""
+        if not self.items:
+            return ""
+        return HEADING + "\n" + "\n".join(f"- {i}" for i in self.items)
+
     def system_prompt(self, base: str) -> str:
         """The system prompt for a new session, with saved memories appended."""
-        if not self.items:
-            return base
-        return base + "\n\n" + HEADING + "\n" + "\n".join(f"- {i}" for i in self.items)
+        return base + "\n\n" + self.block() if self.items else base

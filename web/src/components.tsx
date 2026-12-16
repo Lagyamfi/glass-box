@@ -19,6 +19,8 @@ export const LABEL: Record<Segment, string> = {
   assistant: "Ama's earlier reply",
   tool_call: "Model's tool request",
   tool_result: "Tool result",
+  memory: "Saved memories (added by the app)",
+  summary: "Summary (added by the app)",
   frame: "Format markers",
 };
 export const HOOD_LABEL: Record<Segment, string> = {
@@ -28,6 +30,8 @@ export const HOOD_LABEL: Record<Segment, string> = {
   assistant: "assistant turn",
   tool_call: "tool call",
   tool_result: "tool response",
+  memory: "injected memories",
+  summary: "compaction summary",
   frame: "chat-template markers",
 };
 const segVar = (s: Segment) => ({ "--c": `var(--c-${s})` }) as React.CSSProperties;

@@ -1,9 +1,14 @@
 /* Generated from schema/trace.schema.json. Do not edit; run npm run types. */
 
 export interface Trace {
-  schema?: "glassbox-trace/0.1" | "glassbox-trace/0.2";
+  schema?: "glassbox-trace/0.1" | "glassbox-trace/0.2" | "glassbox-trace/0.3";
   id: string;
   title: string;
+  /**
+   * What the run teaches, e.g. 'tools', 'mcp', 'memory', 'context'.
+   */
+  topic?: string | null;
+  notice?: Notice[];
   /**
    * 0 harness only, 1 + token probabilities, 2 + model internals.
    */
@@ -26,6 +31,16 @@ export interface Trace {
   attachments?: Attachment[];
   variant?: Variant | null;
 }
+/**
+ * Something worth noticing in a run, written by a person, pointing at the event that shows it.
+ */
+export interface Notice {
+  text: string;
+  /**
+   * Id of the event that shows it.
+   */
+  event?: string | null;
+}
 export interface Provenance {
   kind: "recorded" | "live" | "imported";
   /**
@@ -40,6 +55,10 @@ export interface Provenance {
    * Honesty notes shown to readers, e.g. which data is mocked.
    */
   notes?: string[];
+  /**
+   * Git commit of the code that recorded the trace.
+   */
+  commit?: string | null;
 }
 export interface ModelInfo {
   /**
@@ -200,7 +219,7 @@ export interface Token {
    */
   id?: number | null;
   text: string;
-  segment: "system" | "tools" | "user" | "assistant" | "tool_call" | "tool_result" | "frame";
+  segment: "system" | "tools" | "user" | "assistant" | "tool_call" | "tool_result" | "memory" | "summary" | "frame";
 }
 export interface ModelOutput {
   text: string;

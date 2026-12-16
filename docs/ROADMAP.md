@@ -28,8 +28,11 @@ anything staged (mocked results, invented prompts) is labelled in the trace.
 2. Record what it does as trace events (`pipeline/glassbox/trace.py`); keep the format additive and bump the
    minor version. Regenerate `schema/` and `web/src/trace/*.gen.ts`.
 3. Test it with the scripted model in `pipeline/tests/test_harness.py` (no torch needed).
-4. Write a scenario in `pipeline/scenarios/` and record it with Granite.
-5. Teach the trace explorer to describe the new events (`web/src/explorer/events.ts`).
+4. Write a scenario in `pipeline/scenarios/` with a `topic` and the `notice` lines (what the run shows, each
+   pointing at an event), and record it with Granite. A test checks the lines against the recording.
+5. Teach the run page the new events: a plain-words description in `web/src/explorer/events.ts`, the function
+   that produces them in `web/src/explorer/code.ts` (a test checks the function exists), and the topic's
+   label and colour in `web/src/topics.ts`. The home page, timeline, diff and compare need no change.
 
 ## Known limits
 

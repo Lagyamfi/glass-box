@@ -23,6 +23,7 @@ class Template:
     """Enough of Granite's chat template for the harness: roles, tool menu, tool calls and results."""
 
     def apply_chat_template(self, messages, tools=None, add_generation_prompt=True, tokenize=False):
+        assert not any("segment" in m or "parts" in m for m in messages), "labelling keys must not reach the template"
         out = []
         for m in messages:
             if m["role"] == "system":

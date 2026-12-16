@@ -134,3 +134,27 @@ def test_adapter_for_picks_family():
         pass
     else:
         raise AssertionError("unknown family must fail loudly")
+
+
+# ---- text the harness injects gets its own label ---------------------------------------------------
+
+def test_memory_and_summary_are_labelled_as_the_apps_text():
+    memory = "Things you remember about the user from earlier conversations:\n- Lives in Kumasi"
+    summary = "Summary of the conversation so far (written by the assistant to save space):\n- Trip on 19 December"
+    msgs = [
+        {"role": "system", "content": "SYS PROMPT\n\n" + memory, "parts": [{"segment": "memory", "text": memory}]},
+        {"role": "user", "content": summary, "segment": "summary"},
+        {"role": "user", "content": "Who am I travelling with?"},
+    ]
+    doc = (f"<|start_of_role|>system<|end_of_role|>SYS PROMPT\n\n{memory}<|end_of_text|>\n"
+           f"<|start_of_role|>user<|end_of_role|>{summary}<|end_of_text|>\n"
+           "<|start_of_role|>user<|end_of_role|>Who am I travelling with?<|end_of_text|>\n"
+           "<|start_of_role|>assistant<|end_of_role|>")
+    spans = G.spans(doc, msgs)
+    assert sorted(s.label for s in spans) == ["memory", "summary", "system", "user"]
+    # one "token" per character: every character of the injected text carries the app's label, nothing else does
+    labels = label_tokens([(i, i + 1) for i in range(len(doc))], spans)
+    at = lambda needle: set(labels[doc.index(needle): doc.index(needle) + len(needle)])
+    assert at(memory) == {"memory"} and at(summary) == {"summary"}
+    assert at("SYS PROMPT") == {"system"} and at("Who am I travelling with?") == {"user"}
+    assert labels.count("memory") == len(memory) and labels.count("summary") == len(summary)

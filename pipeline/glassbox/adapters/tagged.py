@@ -31,9 +31,15 @@ class TaggedToolAdapter(Adapter):
             out.append(Span(label, i, i + len(needle)))
             return i + len(needle)
 
-        system = next((m["content"] for m in messages if m["role"] == "system"), None)
+        first = next((m for m in messages if m["role"] == "system"), None)
+        system = first["content"] if first else None
         if system:
+            start = text.find(system, pos)
             pos = find("system", system, pos)
+            for part in first.get("parts", []):  # stretches the harness injected, e.g. saved memories
+                i = text.find(part["text"], max(start, 0))
+                if i >= 0:
+                    out.append(Span(part["segment"], i, i + len(part["text"])))
         # The tool menu: from the template's tool heading to the end of the system turn.
         ts = text.find(self.tools_start) if self.tools_start else -1
         if ts >= 0:
@@ -46,7 +52,7 @@ class TaggedToolAdapter(Adapter):
             if role == "system":
                 continue
             if role == "user":
-                pos = find("user", m["content"], pos)
+                pos = find(m.get("segment", "user"), m["content"], pos)
             elif role == "assistant" and m.get("tool_calls"):
                 for _ in m["tool_calls"]:
                     i = text.find("<tool_call>", pos)
