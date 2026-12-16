@@ -13,7 +13,7 @@ import type {
 export type Segment = Token["segment"];
 export type TraceEvent = Trace["events"][number];
 
-export const SEGMENTS: Segment[] = ["system", "tools", "user", "assistant", "tool_call", "tool_result", "frame"];
+export const SEGMENTS: Segment[] = ["system", "memory", "tools", "summary", "user", "assistant", "tool_call", "tool_result", "frame"];
 
 export const prob = (logprob: number) => Math.exp(logprob);
 
