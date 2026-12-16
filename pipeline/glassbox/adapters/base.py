@@ -40,7 +40,8 @@ class Adapter:
 
     # -- rendering ----------------------------------------------------------------------------
     def render(self, messages: list[dict], tools: list[dict], generation_prompt: bool = True) -> str:
-        return self.tok.apply_chat_template(messages, tools=tools, add_generation_prompt=generation_prompt, tokenize=False)
+        return self.tok.apply_chat_template(plain(messages), tools=tools, add_generation_prompt=generation_prompt,
+                                            tokenize=False)
 
     def clean_output(self, text: str) -> str:
         for s in self.stop_strings:
@@ -65,16 +66,28 @@ class Adapter:
 
 
 def label_tokens(offsets: list[tuple[int, int]], spans: list[Span]) -> list[str]:
-    """Label each token by the span its first character falls in; 'frame' if none."""
+    """Label each token by the span its first character falls in; 'frame' if none.
+
+    Spans may nest (saved memories inside the system prompt): the innermost one wins."""
     ordered = sorted(spans, key=lambda s: s.start)
     labels = []
     for start, _end in offsets:
         lab = "frame"
         for s in ordered:
-            if s.start <= start < s.end:
-                lab = s.label
-                break
             if s.start > start:
                 break
+            if start < s.end:
+                lab = s.label  # a later-starting span that still contains the token is nested deeper
         labels.append(lab)
     return labels
+
+
+HARNESS_KEYS = ("segment", "parts")
+"""Message keys the harness adds for labelling only; they are removed before a chat template sees the message.
+`segment` relabels a whole message (a compaction summary sent as a user turn); `parts` lists stretches of a
+message to label separately, as [{"segment": "memory", "text": "..."}]."""
+
+
+def plain(messages: list[dict]) -> list[dict]:
+    """Messages without the harness's labelling keys, ready for a chat template."""
+    return [{k: v for k, v in m.items() if k not in HARNESS_KEYS} for m in messages]

@@ -104,7 +104,9 @@ class Harness:
         prompt = self.base_prompt
         if self.memory is not None:
             self.events.append(MemoryRead(id=self.nid("mr"), items=list(self.memory.items)))
-            prompt = self.memory.system_prompt(prompt)
+            if self.memory.items:  # labelled, so the document shows this text as the app's, not the prompt's
+                return [{"role": "system", "content": self.memory.system_prompt(prompt),
+                         "parts": [{"segment": "memory", "text": self.memory.block()}]}]
         return [{"role": "system", "content": prompt}]
 
     def user_turn(self, messages: list[dict], text: str) -> list[dict]:

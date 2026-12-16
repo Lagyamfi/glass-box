@@ -78,7 +78,32 @@
         [
           "Will it rain where I live tomorrow?"
         ]
+      ],
+      "notice": [
+        {
+          "text": "The user mentioned Kumasi but did not ask to be remembered. The model checked the weather instead and saved nothing.",
+          "event": "tc1"
+        },
+        {
+          "text": "The second session's instructions hold no memory, so “where I live” had nothing to refer to. The model asked for the weather in “New York”.",
+          "event": "tc2"
+        }
       ]
+    }
+  ],
+  "topic": "memory",
+  "notice": [
+    {
+      "text": "Asked to remember, the model called the remember tool with one word, “Kumasi”. The app stored it; the model itself keeps nothing.",
+      "event": "mw1"
+    },
+    {
+      "text": "The second session starts from a fresh document. The only thing carried over is that note, pasted into the hidden instructions.",
+      "event": "mr2"
+    },
+    {
+      "text": "So “where I live” became a weather request for Kumasi.",
+      "event": "tc2"
     }
   ]
 }

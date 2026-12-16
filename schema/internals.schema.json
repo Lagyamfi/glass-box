@@ -149,6 +149,8 @@
             "assistant",
             "tool_call",
             "tool_result",
+            "memory",
+            "summary",
             "frame"
           ],
           "type": "string"

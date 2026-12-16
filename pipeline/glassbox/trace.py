@@ -1,4 +1,4 @@
-"""Glass Box trace format, v0.2.
+"""Glass Box trace format, v0.3.
 
 A trace records one conversation between a person, a harness (the app) and a model, at whatever
 depth the source allows. Everything the web app shows is derived from a trace.
@@ -6,6 +6,9 @@ depth the source allows. Everything the web app shows is derived from a trace.
 v0.2 adds what agent harnesses do around the model (all additive; v0.1 traces stay valid): sessions,
 tool discovery (including MCP messages), memory reads and writes, context truncation and compaction
 with their budget and summary, and model calls the harness makes for itself (`purpose`).
+
+v0.3 (additive) adds what a reader needs to find their way: a `topic`, hand-written `notice` lines that
+point at events, token labels for text the harness injects (`memory`, `summary`), and the code version.
 
 These Pydantic models are the source of truth. `python -m glassbox.schema` exports the JSON Schema
 in `schema/`, from which the web app's TypeScript types are generated.
@@ -16,10 +19,11 @@ from typing import Annotated, Any, Literal, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field
 
-SCHEMA_VERSION = "glassbox-trace/0.2"
+SCHEMA_VERSION = "glassbox-trace/0.3"
 
-Segment = Literal["system", "tools", "user", "assistant", "tool_call", "tool_result", "frame"]
-"""Which part of the document a token belongs to. `frame` is chat-template markup added by the harness."""
+Segment = Literal["system", "tools", "user", "assistant", "tool_call", "tool_result", "memory", "summary", "frame"]
+"""Which part of the document a token belongs to. `frame` is chat-template markup added by the harness;
+`memory` and `summary` are text the harness injected (saved memories, a compaction summary)."""
 
 
 def _type_is_required(schema: dict, _cls) -> None:
@@ -39,6 +43,7 @@ class Provenance(_Model):
     source: str = Field(description="What produced the trace, e.g. 'glassbox-recorder 0.1' or 'claude-code transcript'.")
     created: str = Field(description="ISO 8601 timestamp.")
     notes: list[str] = Field(default_factory=list, description="Honesty notes shown to readers, e.g. which data is mocked.")
+    commit: Optional[str] = Field(default=None, description="Git commit of the code that recorded the trace.")
 
 
 class ModelInfo(_Model):
@@ -252,10 +257,19 @@ class Variant(_Model):
     key: str = Field(description="Short machine key for the change, e.g. 'rain-90'.")
 
 
+class Notice(_Model):
+    """Something worth noticing in a run, written by a person, pointing at the event that shows it."""
+    text: str
+    event: Optional[str] = Field(default=None, description="Id of the event that shows it.")
+
+
 class Trace(_Model):
-    schema_: Literal["glassbox-trace/0.1", "glassbox-trace/0.2"] = Field(default=SCHEMA_VERSION, alias="schema")
+    schema_: Literal["glassbox-trace/0.1", "glassbox-trace/0.2", "glassbox-trace/0.3"] = Field(
+        default=SCHEMA_VERSION, alias="schema")
     id: str
     title: str
+    topic: Optional[str] = Field(default=None, description="What the run teaches, e.g. 'tools', 'mcp', 'memory', 'context'.")
+    notice: list[Notice] = Field(default_factory=list)
     fidelity: Literal[0, 1, 2] = Field(description="0 harness only, 1 + token probabilities, 2 + model internals.")
     provenance: Provenance
     model: ModelInfo

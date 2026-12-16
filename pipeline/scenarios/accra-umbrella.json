@@ -93,7 +93,13 @@
             "low_c": 24
           }
         }
-      }
+      },
+      "notice": [
+        {
+          "text": "Only the tool result changed, to a 40% chance of rain, and the answer followed it: “so it might be a good idea to carry an umbrella.”",
+          "event": "m2"
+        }
+      ]
     },
     {
       "key": "rain-90",
@@ -110,7 +116,32 @@
             "low_c": 24
           }
         }
-      }
+      },
+      "notice": [
+        {
+          "text": "Only the tool result changed, to a 90% chance of rain. The answer now opens with “Yes” and ends “You should carry an umbrella.”",
+          "event": "m2"
+        }
+      ]
+    }
+  ],
+  "topic": "tools",
+  "notice": [
+    {
+      "text": "The model did not fetch the weather. It wrote a request as text; the app ran the tool and pasted the result into the next document.",
+      "event": "tc1"
+    },
+    {
+      "text": "The city in that request comes only from the user's word “Accra”: with that word removed, its probability drops from 100% to 0%.",
+      "event": "m1"
+    },
+    {
+      "text": "With a 5% chance of rain the model still wrote “You might want to carry an umbrella just in case.” No single word in the document explains “might”.",
+      "event": "m2"
+    },
+    {
+      "text": "The follow-up “What about Kumasi?” only works because the app resends the whole conversation: 431 tokens for a three-word question.",
+      "event": "m3"
     }
   ]
 }

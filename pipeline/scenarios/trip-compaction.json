@@ -4,7 +4,10 @@
   "harness": {
     "name": "Ama (demo chat app, small context budget)",
     "system_prompt": "You are Ama, a friendly travel assistant in a chat app. Today's date is Monday 14 December 2026. Answer in two or three short sentences.",
-    "context": {"kind": "compact", "budget": 200}
+    "context": {
+      "kind": "compact",
+      "budget": 200
+    }
   },
   "turns": [
     "Hi! My sister Esi and I are travelling from Accra to Kumasi on Saturday 19 December.",
@@ -21,7 +24,41 @@
     {
       "key": "truncate",
       "change": "The app drops the oldest messages instead of summarising them",
-      "harness_overrides": {"context": {"kind": "truncate", "budget": 200}}
+      "harness_overrides": {
+        "context": {
+          "kind": "truncate",
+          "budget": 200
+        }
+      },
+      "notice": [
+        {
+          "text": "The app dropped the oldest exchange twice (218 → 172 tokens, then 213 → 165), including the message that named Esi and the travel date.",
+          "event": "c1"
+        },
+        {
+          "text": "The final answer got both wrong: “You're traveling with Ama, and we leave on Monday, 14 December 2026.” That date is today's date from the instructions.",
+          "event": "m5"
+        }
+      ]
+    }
+  ],
+  "topic": "context",
+  "notice": [
+    {
+      "text": "At turn 4 the document reached 218 tokens, over the 200 the app allows, so the app asked the model to summarise the 6 older messages.",
+      "event": "c1"
+    },
+    {
+      "text": "The summary kept “Saturday, 19 December” but says nothing about Esi.",
+      "event": "m4"
+    },
+    {
+      "text": "Asked who the user is travelling with, the model answered “You are traveling with Ama”: the assistant's own name, from the instructions.",
+      "event": "m6"
+    },
+    {
+      "text": "The summary also repeats restaurant names the model made up a turn earlier, now stated as facts: “The Green Plate”.",
+      "event": "c1"
     }
   ]
 }
