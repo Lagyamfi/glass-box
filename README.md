@@ -12,7 +12,7 @@ Live: https://lagyamfi.github.io/glass-box/
 | **Home** (`/`) | Three ways in, the recorded runs by topic with what to notice in each, and how to make and open your own run. |
 | **Story** (`/?view=story`) | One conversation ("Will it rain in Accra tomorrow?") in four chapters, from the chat window down to the layers, with links into the real runs. Plain and Technical levels. |
 | **A run** (`/?view=run&trace=<file>`) | Any recorded run: how the app was set up (with links to the code), what to notice, the run next to its "what if" variants, and every step. A model call shows what changed in its document message by message, what it wrote, and what happened inside the model. |
-| **Forward pass** (`/forward-pass/`) | Granite running in the browser, drawn block by block (a fork of Transformer Explainer, see `forward-pass/`). |
+| **Forward pass** (`/forward-pass/`) | Granite running in the browser, drawn block by block; it re-runs as you type and shows how long each pass took (a fork of Transformer Explainer, see `forward-pass/`). |
 
 The design, and why it is shaped this way, is in [`docs/DESIGN.md`](docs/DESIGN.md).
 
@@ -56,7 +56,7 @@ Scenario files configure all of this; see the docstring of `pipeline/glassbox/re
 cd web && npm install && npm run dev                 # http://localhost:5173
 cd web && npm test && npm run build && npx playwright test
 cd pipeline && pip install -e ".[dev]" && pytest     # no model needed: a scripted model stands in
-cd forward-pass && npm ci --legacy-peer-deps && npm run test:e2e
+cd forward-pass && npm ci --legacy-peer-deps && npm run test:unit && npm run test:e2e
 ```
 
 ## Record

@@ -20,7 +20,9 @@
 		isOnBlockTransition,
 		blockIdx,
 		isTextbookOpen,
-		userId
+		userId,
+		liveText,
+		modelBackend
 	} from '~/store';
 	import { PreTrainedTokenizer } from '@xenova/transformers';
 	import Sankey from '~/components/Sankey.svelte';
@@ -96,9 +98,10 @@
 	// Fetch model onnx
 	const fetchModel = async () => {
 		// Glass Box: one graph + one external weights file (Granite 4.0 1B), cached in the browser
-		const { session } = await loadForwardPassModel();
+		const { session, backend } = await loadForwardPassModel();
 		const hasCache = false;
 		modelSession.set(session);
+		modelBackend.set(backend as 'webgpu' | 'wasm');
 
 		isFetchingModel.set(false);
 
@@ -139,6 +142,12 @@
 			runModelOrCache();
 		});
 
+		// Glass Box: compute as you type. InputForm sets liveText after a pause in typing.
+		const unsubscribeLiveText = liveText.subscribe((value) => {
+			if (value === null || $isFetchingModel || !$modelSession) return;
+			runModel({ tokenizer, input: value.trim(), temperature: $temperature, sampling: $sampling, live: true });
+		});
+
 		let initialTemperature = true; // prevent initial redundant rendering
 		const unsubscribeTemperature = temperature.subscribe((value) => {
 			if (initialTemperature) {
@@ -169,6 +178,7 @@
 
 		return () => {
 			unsubscribeInputText();
+			unsubscribeLiveText();
 			unsubscribeTemperature();
 			unsubscribeSmapling();
 		};

@@ -11,6 +11,7 @@
 		"format": "prettier --write .",
 		"deploy": "gh-pages -d build --nojekyll",
 		"deploy-temp": "gh-pages -d build --nojekyll --repo https://github.com/aereeeee/te-temp.git",
+		"test:unit": "node --test src/glassbox/live.test.ts",
 		"test:e2e": "node e2e/fetch-fixture.mjs && VITE_TE_MODEL_URL=http://localhost:4174/granite BASE_PATH=/glass-box/forward-pass vite build && playwright test --trace off"
 	},
 	"devDependencies": {
