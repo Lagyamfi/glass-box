@@ -50,8 +50,13 @@ jobs:
       - run: npm ci --legacy-peer-deps
       - run: npm run test:unit
       - run: npx playwright install --with-deps chromium
+      # The browser tests start the local engine (python -m glassbox.serve.local) on a stand-in graph
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -e "../pipeline[local]"
       - name: Build against a model fixture (tokenizer only) and run the browser tests
         run: npm run test:e2e
+        env: { GLASSBOX_PYTHON: python }
 
   deploy:
     # Publishes the site to GitHub Pages after both test jobs pass on main.

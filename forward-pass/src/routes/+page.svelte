@@ -22,7 +22,9 @@
 		isTextbookOpen,
 		userId,
 		liveText,
-		modelBackend
+		modelBackend,
+		modelMeta,
+		engineNote
 	} from '~/store';
 	import { PreTrainedTokenizer } from '@xenova/transformers';
 	import Sankey from '~/components/Sankey.svelte';
@@ -39,6 +41,7 @@
 	import * as ort from 'onnxruntime-web/webgpu';
 	import { loadForwardPassModel } from '~/glassbox/loadModel';
 	import { tokenizerSource } from '~/glassbox/config';
+	import { connectEngine, wantedEngine } from '~/glassbox/engine';
 
 	import { adjustTemperature, runModel, fakeRunWithCachedData } from '~/utils/data';
 	import { fetchAndMergeChunks } from '~/utils/fetchChunks';
@@ -97,6 +100,30 @@
 
 	// Fetch model onnx
 	const fetchModel = async () => {
+		// Glass Box: a local engine when the visitor asked for one (?engine=local): no download, and each
+		// pass is computed outside the browser. If it is not there, the model runs in the browser as usual.
+		let storage: Storage | null = null;
+		try {
+			storage = window.localStorage;
+		} catch {
+			/* private window */
+		}
+		const engineUrl = wantedEngine(window.location.search, storage);
+		if (engineUrl) {
+			try {
+				const { session } = await connectEngine(engineUrl, {
+					layers: $modelMeta.layer_num,
+					heads: $modelMeta.attention_head_num
+				});
+				modelSession.set(session as unknown as ort.InferenceSession);
+				modelBackend.set('engine');
+				isFetchingModel.set(false);
+				return;
+			} catch (e) {
+				console.warn('local engine not used:', e);
+				engineNote.set(`No local engine at ${new URL(engineUrl).host}, so the model runs in your browser`);
+			}
+		}
 		// Glass Box: one graph + one external weights file (Granite 4.0 1B), cached in the browser
 		const { session, backend } = await loadForwardPassModel();
 		const hasCache = false;

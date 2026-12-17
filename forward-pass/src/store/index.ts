@@ -33,7 +33,11 @@ export const isLoaded = writable(false);
 // `runInfo` is how long the latest pass took, shown under the box.
 export const liveText = writable<string | null>(null);
 export const runInfo = writable<RunInfo | null>(null);
-export const modelBackend = writable<'webgpu' | 'wasm' | null>(null);
+// 'engine' is a local engine (?engine=local, see ~/glassbox/engine); the other two are in the browser
+export const modelBackend = writable<'webgpu' | 'wasm' | 'engine' | null>(null);
+// Glass Box: why a local engine that was asked for is not being used, and why the latest pass failed
+export const engineNote = writable<string | null>(null);
+export const runError = writable<string | null>(null);
 
 export const inputTextExample = [
 	// Glass Box: examples from the story (each has precomputed data in constants/examples)

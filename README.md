@@ -56,8 +56,24 @@ Scenario files configure all of this; see the docstring of `pipeline/glassbox/re
 cd web && npm install && npm run dev                 # http://localhost:5173
 cd web && npm test && npm run build && npx playwright test
 cd pipeline && pip install -e ".[dev]" && pytest     # no model needed: a scripted model stands in
-cd forward-pass && npm ci --legacy-peer-deps && npm run test:unit && npm run test:e2e
+cd forward-pass && npm ci --legacy-peer-deps && npm run test:unit && npm run test:e2e   # e2e needs pipeline[local]
 ```
+
+## Run the model on your own machine
+
+In a browser on a processor, one pass of the forward-pass view takes seconds. The same model outside the
+browser takes a fraction of a second, so the view can follow your typing:
+
+```bash
+cd pipeline
+pip install -e ".[local]"            # onnxruntime and a small web server; no torch
+python -m glassbox.serve.local       # first start downloads the model (about 1.2 GB), then prints a link
+```
+
+Open the link it prints (the forward-pass page with `?engine=local`). The page then sends the token ids of
+what you type to that server and draws what comes back; `?engine=browser` switches back. The server listens
+on 127.0.0.1 only and answers only the Glass Box site and pages on your machine. Chrome asks once whether
+the site may connect to devices on your machine: that is this server.
 
 ## Record
 

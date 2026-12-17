@@ -79,7 +79,8 @@ def test_scenario_limits():
 def test_both_shells_expose_the_same_operations():
     http = set(re.findall(r'@app\.(?:get|post)\("/v1/(\w+)"', (ROOT / "pipeline/glassbox/serve/http.py").read_text()))
     space = set(re.findall(r'api_name="(\w+)"', (ROOT / "pipeline/glassbox/serve/space.py").read_text())) - {"gpu_check"}
-    assert http == space == {"info", "record", "internals", "ablate"}
+    # /v1/forward (the forward-pass page's model) is HTTP only: it is for a machine close to the browser
+    assert http - {"forward"} == space == {"info", "record", "internals", "ablate"}
 
 
 def test_public_scenarios_cannot_name_code_to_run():

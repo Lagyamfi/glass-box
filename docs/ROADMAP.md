@@ -40,4 +40,7 @@ anything staged (mocked results, invented prompts) is labelled in the trace.
 - The forward-pass view cannot show a whole recorded model call: it takes about a dozen words of plain text.
 - The forward-pass view re-runs as you type only where a pass takes under 1.2 s. In a browser on a CPU a pass
   takes 5 to 7 s (measured), so there it runs on Enter; on a graphics chip (WebGPU) it has not been measured.
+  With the local engine (`python -m glassbox.serve.local`, page opened with `?engine=local`) it took 0.6 s.
+- The local engine serves the forward pass only. Recording a run, the agent loop and the "inside the model"
+  analysis still run from the command line; the web pages do not call an engine for them yet.
 - The hosted engine (Hugging Face ZeroGPU Space) is parked; recording runs locally on CPU.

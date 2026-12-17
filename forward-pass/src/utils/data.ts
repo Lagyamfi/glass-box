@@ -11,7 +11,8 @@ import {
 	predictedToken,
 	modelSession,
 	modelMetaMap,
-	runInfo
+	runInfo,
+	runError
 } from '~/store';
 import { get } from 'svelte/store';
 import { reshapeArray } from './array';
@@ -84,8 +85,10 @@ const runOnce = async ({ tokenizer, input, temperature, sampling, live = false }
 		data = await getData(token_ids);
 	} catch (e) {
 		isModelRunning.set(false); // Glass Box: a failed pass must not leave the page busy for ever
+		runError.set(e instanceof Error ? e.message : String(e));
 		throw e;
 	}
+	runError.set(null);
 	const { logits, outputs } = data;
 	runInfo.set({ ms: performance.now() - started, tokens: token_ids.length, runs: ++passes });
 

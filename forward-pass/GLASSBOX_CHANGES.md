@@ -86,6 +86,24 @@ Sizes and constants come from the model entry in `src/store/index.ts` (`kv_head_
   (re-exporting the graph to reuse earlier tokens) would not make typing faster there; it was not done.
   WebGPU was not measured (no adapter on the build machine): the readout is how to get that number.
 
+## A local engine instead of the browser
+- `?engine=local` (or `?engine=http://127.0.0.1:<port>`) sends every pass to an engine on the visitor's own
+  machine: `python -m glassbox.serve.local` in `pipeline/`, which runs the same graph and weights with
+  onnxruntime outside the browser. Token ids go out, the logits and attention come back
+  (`src/glassbox/engine.ts`); the tokenizer and everything drawn stay in the page. Nothing is downloaded by the
+  page except the tokenizer.
+- The engine object has the one method the page calls on an onnxruntime session (`run`), so `utils/data.ts`
+  and the components are unchanged. The readout says "on the local engine".
+- The choice is remembered in the browser (`localStorage`); `?engine=browser` forgets it. Only this machine's
+  own address is accepted, so a link cannot send what a visitor types to a server elsewhere.
+- No engine at that address: the page says so and loads the model in the browser as before. An engine that
+  stops answering mid-visit: the readout says so, and the next pause in typing tries again.
+- Measured on one 4-core machine, typing "The capital of Ghana is" (5 tokens), time from the pause to the
+  finished picture: 0.6 s on the local engine, 7.1 s in the browser on the same processor. The engine's own
+  share of that is 0.2 to 0.3 s. Top prediction " Acc" both ways, 98.32% on the engine and 98.28% in the browser
+  (the runtimes round differently).
+- Chrome asks once whether the site may connect to devices on this machine; that is the engine.
+
 ## Look (Glass Box theme)
 - `src/styles/glassbox.css` (imported last in `+layout.svelte`): Red Hat type, the Glass Box oxford-blue top bar,
   magenta accents. The diagram's own colour code (Q blue, K red, V green) is unchanged.
@@ -108,6 +126,12 @@ Sizes and constants come from the model entry in `src/store/index.ts` (`kv_head_
   fast typing ends on the last text, more than twelve words are not run.
 - `src/glassbox/live.test.ts` (`npm run test:unit`, plain `node --test`): the newest-request queue and the
   too-slow rule.
+- `e2e/engine.spec.ts`: the page against the real engine server on the stand-in graph (started by
+  `playwright.config.ts`; needs Python with the pipeline's `local` extra, `GLASSBOX_PYTHON` picks which):
+  passes go to the engine and no weights are downloaded, the picture equals the browser's, the choice is
+  remembered, a missing or stopped engine is reported, a link to another host is ignored.
+  `src/glassbox/engine.test.ts`: the address rule and the reply format. `pipeline/tests/test_forward.py`: the
+  server side, including which pages it answers.
 - If the model or tokenizer fails to load, the page now says so and keeps working on the stored examples
   (`modelError` in `src/store/index.ts`) instead of leaving an unhandled error.
 - `pipeline/tests/test_te_examples.py` checks the stored examples' structure and that they match the page's example

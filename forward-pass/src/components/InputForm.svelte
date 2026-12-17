@@ -25,7 +25,9 @@
 		liveText,
 		runInfo,
 		modelBackend,
-		modelSession
+		modelSession,
+		engineNote,
+		runError
 	} from '~/store';
 	import { onDestroy } from 'svelte';
 	import { canFollowTyping, formatMs, TYPING_PAUSE_MS } from '~/glassbox/live';
@@ -245,16 +247,20 @@
 					>
 				{:else if $isLoaded && $isFetchingModel}
 					<span class="helper-text"
-						>Examples ready · model downloading (1.2 GB, once)</span
+						>{$engineNote ? `${$engineNote} · ` : 'Examples ready · '}model downloading (1.2 GB, once)</span
 					>
 				{:else if exceedLimit}
 					<span class="helper-text">You can enter up to {wordLimit} words.</span>
+				{:else if $runError}
+					<span class="helper-text model-error run-error">{$runError}</span>
 				{:else if $runInfo}
-					<!-- Glass Box: how long the latest pass took on this machine, and whether typing is followed -->
+					<!-- Glass Box: how long the latest pass took, where it ran, and whether typing is followed -->
 					<span class="helper-text run-info" data-click="run-info"
-						>{$runInfo.tokens} tokens · {formatMs($runInfo.ms)} on your {$modelBackend === 'webgpu'
-							? 'graphics chip'
-							: 'processor'} · {followsTyping
+						>{$runInfo.tokens} tokens · {formatMs($runInfo.ms)} on {$modelBackend === 'engine'
+							? 'the local engine'
+							: $modelBackend === 'webgpu'
+								? 'your graphics chip'
+								: 'your processor'} · {followsTyping
 							? 'updates as you type'
 							: 'too slow here to follow typing: press Enter'}</span
 					>

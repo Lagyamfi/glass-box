@@ -8,9 +8,11 @@ dependencies = ["pydantic>=2.7"]
 [project.optional-dependencies]
 ml = ["torch>=2.4", "transformers>=4.51", "accelerate", "tiktoken"]
 serve = ["fastapi>=0.110", "uvicorn>=0.29"]
+# the forward pass on your own machine: python -m glassbox.serve.local
+local = ["fastapi>=0.110", "uvicorn>=0.29", "onnxruntime>=1.20", "numpy", "huggingface_hub>=0.23"]
 space = ["gradio>=5", "spaces"]
 mcp = ["mcp>=2.3,<3"]  # tools served over MCP (glassbox.harness.mcp, glassbox.servers)
-dev = ["pytest>=8", "pyflakes>=3", "fastapi>=0.110", "httpx>=0.27", "mcp>=2.3,<3"]
+dev = ["pytest>=8", "pyflakes>=3", "fastapi>=0.110", "httpx>=0.27", "mcp>=2.3,<3", "onnxruntime>=1.20", "numpy"]
 
 [build-system]
 requires = ["setuptools>=69"]
