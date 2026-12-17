@@ -4,6 +4,7 @@ import tailwindConfig from '../../tailwind.config';
 import resolveConfig from 'tailwindcss/resolveConfig';
 import { ex0 } from '~/constants/examples';
 import { textPages } from '~/utils/textbookPages';
+import type { RunInfo } from '~/glassbox/live';
 
 const { theme } = resolveConfig(tailwindConfig);
 
@@ -28,6 +29,11 @@ export const isFetchingModel = writable(true);
 // Glass Box: set when the model could not be loaded; the page keeps working on the stored examples
 export const modelError = writable<string | null>(null);
 export const isLoaded = writable(false);
+// Glass Box: compute as you type. `liveText` is what is in the box after a pause in typing;
+// `runInfo` is how long the latest pass took, shown under the box.
+export const liveText = writable<string | null>(null);
+export const runInfo = writable<RunInfo | null>(null);
+export const modelBackend = writable<'webgpu' | 'wasm' | null>(null);
 
 export const inputTextExample = [
 	// Glass Box: examples from the story (each has precomputed data in constants/examples)

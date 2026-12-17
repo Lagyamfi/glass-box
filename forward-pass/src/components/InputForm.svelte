@@ -21,8 +21,14 @@
 		blockIdx,
 		temperature,
 		tokenIds,
-		userId
+		userId,
+		liveText,
+		runInfo,
+		modelBackend,
+		modelSession
 	} from '~/store';
+	import { onDestroy } from 'svelte';
+	import { canFollowTyping, formatMs, TYPING_PAUSE_MS } from '~/glassbox/live';
 	import LoadingDots from './common/LoadingDots.svelte';
 	import classNames from 'classnames';
 	import Sampling from './Sampling.svelte';
@@ -53,11 +59,29 @@
 		inputRef.innerText = inputTextTemp;
 	};
 
+	// Glass Box: compute as you type. After a pause in typing the text is run as it stands;
+	// Generate (or Enter) still does the full, animated pass. On machines where a pass is too slow
+	// to follow typing, only Generate runs it.
+	let typingTimer: ReturnType<typeof setTimeout> | undefined;
+	$: followsTyping = canFollowTyping($runInfo);
+	const runWhenTypingPauses = () => {
+		clearTimeout(typingTimer);
+		if (!$modelSession || !followsTyping) return;
+		typingTimer = setTimeout(() => {
+			const text = inputRef?.innerText ?? '';
+			if (disabled || !text.trim() || text.split(' ').length >= wordLimit) return;
+			liveText.set(text);
+		}, TYPING_PAUSE_MS);
+	};
+	onDestroy(() => clearTimeout(typingTimer));
+
 	const onInput = (e) => {
 		inputTextTemp = inputRef.innerText;
+		runWhenTypingPauses();
 	};
 
 	const handleSubmit = (e) => {
+		clearTimeout(typingTimer); // Glass Box: the full pass replaces a pending live one
 		// Complete any running animation before starting new generation
 		completeCurrentAnimation();
 
@@ -225,6 +249,15 @@
 					>
 				{:else if exceedLimit}
 					<span class="helper-text">You can enter up to {wordLimit} words.</span>
+				{:else if $runInfo}
+					<!-- Glass Box: how long the latest pass took on this machine, and whether typing is followed -->
+					<span class="helper-text run-info" data-click="run-info"
+						>{$runInfo.tokens} tokens · {formatMs($runInfo.ms)} on your {$modelBackend === 'webgpu'
+							? 'graphics chip'
+							: 'processor'} · {followsTyping
+							? 'updates as you type'
+							: 'too slow here to follow typing: press Enter'}</span
+					>
 				{/if}
 			</div>
 		</ButtonGroup>

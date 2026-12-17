@@ -48,6 +48,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: forward-pass/package-lock.json }
       - run: npm ci --legacy-peer-deps
+      - run: npm run test:unit
       - run: npx playwright install --with-deps chromium
       - name: Build against a model fixture (tokenizer only) and run the browser tests
         run: npm run test:e2e

@@ -2,6 +2,7 @@ import { PreTrainedTokenizer } from '@xenova/transformers';
 import * as ort from 'onnxruntime-web/webgpu';
 import { toTeOutputs } from '~/glassbox/loadModel';
 import { MODEL_ID } from '~/glassbox/config';
+import { latestOnly } from '~/glassbox/live';
 import {
 	modelData,
 	tokens,
@@ -9,11 +10,12 @@ import {
 	isModelRunning,
 	predictedToken,
 	modelSession,
-	modelMetaMap
+	modelMetaMap,
+	runInfo
 } from '~/store';
 import { get } from 'svelte/store';
 import { reshapeArray } from './array';
-import { showFlowAnimation } from './animation';
+import { completeCurrentAnimation, showFlowAnimation } from './animation';
 
 export const fakeRunWithCachedData = async ({
 	cachedData,
@@ -27,6 +29,7 @@ export const fakeRunWithCachedData = async ({
 	sampling: Sampling;
 }) => {
 	isModelRunning.set(true);
+	const mine = ++drawing;
 
 	modelData.set(cachedData);
 	tokens.set(cachedData.tokens);
@@ -34,6 +37,7 @@ export const fakeRunWithCachedData = async ({
 
 	setTimeout(async () => {
 		await showFlowAnimation(cachedData.tokens.length, true);
+		if (mine !== drawing) return; // Glass Box: a newer pass has drawn since; do not put this one back
 		adjustTemperature({
 			tokenizer,
 			logits: cachedData.logits,
@@ -44,18 +48,26 @@ export const fakeRunWithCachedData = async ({
 	}, 0);
 };
 
-export const runModel = async ({
-	tokenizer,
-	input,
-	temperature,
-	sampling
-}: {
+type RunArgs = {
 	tokenizer: PreTrainedTokenizer;
 	input: string;
 	temperature: number;
 	sampling: Sampling;
-}) => {
-	isModelRunning.set(true);
+	/** Glass Box: a pass started by a pause in typing. It skips the flow animation and the busy state. */
+	live?: boolean;
+};
+
+let passes = 0; // passes since the model loaded
+
+// Glass Box: every pass (stored example, Generate, typing) takes a number when it starts. A pass's
+// animation can end after a newer pass has drawn, so each one checks it is still the newest before
+// it writes its prediction; the newest pass is also the one that clears the busy state.
+let drawing = 0;
+
+const runOnce = async ({ tokenizer, input, temperature, sampling, live = false }: RunArgs) => {
+	if (!live) isModelRunning.set(true);
+	const mine = ++drawing;
+	const started = performance.now();
 
 	const { token_ids, input_tokens } = await getTokenization(tokenizer, input === '' ? ' ' : input);
 
@@ -67,7 +79,15 @@ export const runModel = async ({
 		return token_ids;
 	});
 
-	const { logits, outputs } = await getData(token_ids);
+	let data: Awaited<ReturnType<typeof getData>>;
+	try {
+		data = await getData(token_ids);
+	} catch (e) {
+		isModelRunning.set(false); // Glass Box: a failed pass must not leave the page busy for ever
+		throw e;
+	}
+	const { logits, outputs } = data;
+	runInfo.set({ ms: performance.now() - started, tokens: token_ids.length, runs: ++passes });
 
 	const { probabilities, sampled } = getProbabilities({ tokenizer, logits, sampling, temperature });
 
@@ -75,7 +95,17 @@ export const runModel = async ({
 
 	// To ensure the animation starts after all elements have been rendered
 	setTimeout(async () => {
+		if (mine !== drawing) return;
+		if (live) {
+			// Glass Box: while typing, jump straight to the finished picture
+			showFlowAnimation(input_tokens.length, true);
+			completeCurrentAnimation();
+			predictedToken.set(sampled);
+			isModelRunning.set(false);
+			return;
+		}
 		await showFlowAnimation(input_tokens.length, isOneTokenAdded);
+		if (mine !== drawing) return;
 
 		predictedToken.set(sampled);
 		// setPredictedTokenForAnimation(probabilities, sampled, sampling);
@@ -83,6 +113,9 @@ export const runModel = async ({
 		isModelRunning.set(false);
 	}, 0);
 };
+
+// Glass Box: the model does one pass at a time; while one runs, only the newest request waits
+export const runModel = latestOnly<RunArgs>(runOnce);
 
 const setPredictedTokenForAnimation = (probabilities, sampled, sampling) => {
 	let delay = 10;

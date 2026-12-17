@@ -61,6 +61,31 @@ Sizes and constants come from the model entry in `src/store/index.ts` (`kv_head_
 - Top bar: the site's links (Glass Box, Story, Runs) and a way back: `?from=<story step>` returns to that
   step, `?from=run` to the recorded run this view was opened from.
 
+## Compute as you type
+- `src/components/InputForm.svelte`: a quarter of a second after the last keystroke the text in the box is run
+  as it stands (same limit as Generate: under 12 words). Generate and Enter are unchanged: they add the
+  predicted token and play the full animation.
+- Under the box, a readout from the last pass: "5 tokens · 7.1 s on your processor · updates as you type".
+  The time is measured in the visitor's browser (tokenise + one forward pass), and "graphics chip" or
+  "processor" says which onnxruntime backend ran it (WebGPU or WASM).
+- `src/glassbox/live.ts`: when a pass takes longer than 1.2 s (the first pass, which includes warm-up, is not
+  counted), typing stops starting passes and the readout says "too slow here to follow typing: press Enter".
+  `latestOnly` runs one pass at a time and keeps only the newest waiting request, so fast typing cannot queue
+  up passes.
+- `src/utils/data.ts`: a typing pass skips the flow animation and the busy state and draws the finished
+  picture. Every pass (stored example, Generate, typing) is numbered and writes its prediction only if it is
+  still the newest: before this, the opening example's animation could finish late and put its stored
+  prediction back over a newer result.
+- Measured on this model (4-bit Granite 4.0 1B, all 40 layers' attention returned), per pass:
+  | where | 1 token | 12 tokens |
+  | --- | --- | --- |
+  | onnxruntime on a 4-core CPU, outside the browser | 78 ms | 257 ms |
+  | browser, WASM, 1 thread (GitHub Pages as it is) | 5.2 s | 7.0 s |
+  | browser, WASM, 4 threads (needs cross-origin isolation headers) | 2.2 s | 2.3 s |
+  In the browser on a CPU the time is a fixed cost per pass, not a cost per token, so a key/value cache
+  (re-exporting the graph to reuse earlier tokens) would not make typing faster there; it was not done.
+  WebGPU was not measured (no adapter on the build machine): the readout is how to get that number.
+
 ## Look (Glass Box theme)
 - `src/styles/glassbox.css` (imported last in `+layout.svelte`): Red Hat type, the Glass Box oxford-blue top bar,
   magenta accents. The diagram's own colour code (Q blue, K red, V green) is unchanged.
@@ -77,6 +102,12 @@ Sizes and constants come from the model entry in `src/store/index.ts` (`kv_head_
   examples, switching example redraws the prediction, and the diagram shows Granite's parts. The build points
   at a model fixture with the tokenizer but no weights (`e2e/fetch-fixture.mjs`, served by `e2e/serve.mjs`), so
   the tests also cover the "model could not be loaded" path without a 1.2 GB download.
+- `e2e/typing.spec.ts`: compute as you type, against a stand-in graph with the real input and outputs
+  (`e2e/fixtures/fake_forward_pass.onnx`, 1 KB, written by `e2e/make_fake_model.py`; it predicts the token
+  whose id is one more than the last one typed). Covers: a pause runs the text, Generate still adds a token,
+  fast typing ends on the last text, more than twelve words are not run.
+- `src/glassbox/live.test.ts` (`npm run test:unit`, plain `node --test`): the newest-request queue and the
+  too-slow rule.
 - If the model or tokenizer fails to load, the page now says so and keeps working on the stored examples
   (`modelError` in `src/store/index.ts`) instead of leaving an unhandled error.
 - `pipeline/tests/test_te_examples.py` checks the stored examples' structure and that they match the page's example
